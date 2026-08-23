@@ -34,6 +34,36 @@ For learning/development, Docker Compose is sufficient.
 
 For real external operation, managed TLS, secrets, backups, resource limits, and MongoDB durability must be configured deliberately.
 
+### Production-like Compose baseline
+
+`compose.production.yaml` provides a hardened single-instance baseline for
+staging validation. It builds the multi-module backend from the repository root,
+builds the frontend as static assets served by a non-root Nginx image, keeps
+MongoDB on an internal network without a host port, and exposes only the
+frontend binding (by default `127.0.0.1:8088`). The frontend proxies `/api/` and
+the `/ws-logs` WebSocket upgrade to the backend; Actuator paths are not proxied
+through that edge container.
+
+Prepare a secret-store-derived environment file from
+`.env.production.example`, replace every placeholder, and use immutable image
+references:
+
+```bash
+docker compose --env-file .env.production \
+  -f compose.production.yaml config
+docker compose --env-file .env.production \
+  -f compose.production.yaml up -d
+```
+
+The Compose baseline sets read-only root filesystems, bounded `/tmp` tmpfs
+mounts, `no-new-privileges`, dropped Linux capabilities, health checks, JVM
+container-aware memory percentages, CPU/memory limits, Mongo authentication,
+and a persistent named MongoDB volume. Secrets are required through
+environment interpolation and are not copied into either image. This is not a
+complete production release: HTTPS termination, an external reverse proxy,
+image signing/scanning, backup/restore, and owner-approved secret delivery are
+tracked in later Phase I items.
+
 ---
 
 ## 3. Configuration

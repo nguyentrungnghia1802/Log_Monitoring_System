@@ -1,0 +1,15 @@
+.git
+.github
+.vscode
+.idea
+docs
+load-test-results
+**/.gradle
+**/build
+**/dist
+**/node_modules
+**/*.log
+.env
+.env.*
+!.env.example
+!.env.production.example
