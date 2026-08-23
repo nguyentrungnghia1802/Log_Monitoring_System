@@ -5,6 +5,8 @@ import com.example.logmonitor.auth.domain.ProjectMembershipRepository;
 import com.example.logmonitor.auth.domain.Role;
 import com.example.logmonitor.auth.domain.User;
 import com.example.logmonitor.auth.domain.UserRepository;
+import com.example.logmonitor.organization.domain.Organization;
+import com.example.logmonitor.organization.domain.OrganizationRepository;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -17,13 +19,16 @@ public class OrganizationAuthorizationService {
 
     private final UserRepository userRepository;
     private final ProjectMembershipRepository membershipRepository;
+    private final OrganizationRepository organizationRepository;
 
     public OrganizationAuthorizationService(
         UserRepository userRepository,
-        ProjectMembershipRepository membershipRepository
+        ProjectMembershipRepository membershipRepository,
+        OrganizationRepository organizationRepository
     ) {
         this.userRepository = userRepository;
         this.membershipRepository = membershipRepository;
+        this.organizationRepository = organizationRepository;
     }
 
     public AuthorizationDecision authorize(Authentication authentication, String organizationId, Permission permission) {
@@ -50,7 +55,9 @@ public class OrganizationAuthorizationService {
             return Optional.empty();
         }
 
-        return userRepository.findById(principal.userId())
+        return organizationRepository.findById(organizationId)
+            .filter(Organization::isActive)
+            .flatMap(organization -> userRepository.findById(principal.userId()))
             .filter(User::isActive)
             .filter(user -> user.getOrganizationId() != null)
             .filter(user -> principal.organizationId() != null)

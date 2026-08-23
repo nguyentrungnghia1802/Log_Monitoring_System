@@ -1,5 +1,7 @@
 package com.example.logmonitor.ingestion.api;
 
+import com.example.logmonitor.project.domain.Project;
+import com.example.logmonitor.project.domain.ProjectRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -26,10 +28,14 @@ class BatchIngestionControllerTest {
     @Autowired
     private com.example.logmonitor.apikey.application.ApiKeyService apiKeyService;
 
+    @Autowired
+    private ProjectRepository projectRepository;
+
     private String apiKey;
 
     @BeforeEach
     void setUpApiKey() {
+        projectRepository.save(new Project("demo-project", "demo-org", "demo-project", "Demo Project"));
         apiKey = apiKeyService.createApiKey("demo-project", "test-ingestion").rawApiKey();
     }
 

@@ -1,6 +1,6 @@
 # Centralized Log Monitoring System — Master Completion Checklist
 
-Last prepared: 2026-08-18
+Last prepared: 2026-08-23
 
 ## 1. Purpose
 
@@ -185,7 +185,7 @@ Evidence (2026-08-23): feature matrix and the canonical-doc audit were
 updated. The initial default multi-context test run had one
 order/isolation-sensitive API-key failure; the backend application task
 `./gradlew :test --no-parallel` subsequently passed, and the latest isolated
-`check build` passed 127 tests. WebSocket and management API behavior is
+`clean test build` passed 132 tests. WebSocket and management API behavior is
 covered by targeted authorization tests; real browser and external integration
 evidence remains separately marked as blocked or partial below.
 
@@ -211,15 +211,17 @@ evidence remains separately marked as blocked or partial below.
 
 ### Exit criteria
 
-- [~] No known contradiction remains between code, tests, configuration, and canonical docs.
+- [x] No known contradiction remains between code, tests, configuration, and canonical docs.
 - [x] A new developer can start the system using only `README.md` and `.env.example`.
 
 Evidence (2026-08-23): the checklist path and operational commands are
 canonical in `docs/agent/AGENT.md`; docs 00–09 were re-audited against source,
-configuration, tests, and the current Compose topology. `05_API.md` now lists
-the implemented controller routes and labels only the granular analytics split
-as future-compatible. It remains partial because not every response shape and
-owner-controlled integration contract has a complete executable contract test.
+configuration, tests, and the current Compose topology. The audit corrected
+the organization materialization policy and the project-boundary `403` versus
+nested-resource `404` semantics across `04_DATABASE.md`, `05_API.md`, and
+`07_DEVELOPMENT_AND_TESTING.md`. `05_API.md` still remains partial only because
+not every response shape and owner-controlled integration contract has a
+complete executable contract test.
 
 ---
 
@@ -283,18 +285,18 @@ At minimum, define and enforce capabilities equivalent to:
 
 ### Tasks
 
-- [~] Verify organizations exist as tenant boundaries.
+- [x] Verify organizations exist as tenant boundaries.
 - [x] Verify users are linked through memberships.
 - [x] Verify project access is derived from membership.
 - [x] Centralize authorization checks.
-- [~] Ensure request-body `organizationId`, `projectId`, or role never grants authority.
+- [x] Ensure request-body `organizationId`, `projectId`, or role never grants authority.
 - [x] Restrict project creation/update/deactivation to allowed roles.
 - [x] Restrict API-key creation/rotation/revocation.
 - [x] Restrict retention changes.
 - [x] Restrict alert-rule mutation.
 - [x] Restrict acknowledgement and notification retry.
 - [x] Return forbidden/not-found semantics without revealing foreign tenant data.
-- [~] Add project-scoped repository/query methods that cannot accidentally query globally.
+- [x] Add project-scoped repository/query methods that cannot accidentally query globally.
 
 ### Required cross-project tests
 
@@ -310,22 +312,27 @@ At minimum, define and enforce capabilities equivalent to:
 
 ### Exit criteria
 
-- [~] Every management read and write is explicitly scoped to an authorized organization/project.
-- [~] Cross-project tests pass for all resource types.
+- [x] Every management read and write is explicitly scoped to an authorized organization/project.
+- [x] Cross-project tests pass for all resource types.
 
-Evidence: `ProjectAuthorizationService` now requires a signed JWT, current user
-organization match, and current project membership; `ProjectSecurityInterceptor`
-rejects unknown principals and enforces viewer read-only access. Alert rule and
-occurrence repository lookups now use `(id, projectId)`, preventing nested-ID
-cross-project disclosure. `Phase9SecurityTest` covers foreign log search/detail,
-analytics, alert rule/occurrence detail, unauthenticated access, and system
-status protection; `ProjectAuthorizationServiceTest` covers role and stale
-organization decisions. C1 organization management and C2 project management
-controllers now enforce organization-admin mutation boundaries; the C2
-controller test covers operator rejection and foreign-organization project
-isolation. API-key management controllers and cross-project tests are covered
-by the B3 evidence below. WebSocket authorization is covered by the B4
-interceptor/registry/publisher tests below.
+Evidence (2026-08-23): `OrganizationAuthorizationService` now requires an
+existing active organization document in addition to the current user and
+matching JWT organization claim; `OrganizationManagementService` no longer
+creates an organization from an arbitrary selector. `ProjectAuthorizationService`
+requires the selected project to resolve by `(projectId, organizationId)` before
+it evaluates administrator or membership capability, so a stale membership
+cannot cross tenants. `ProjectSecurityInterceptor` rejects unknown principals,
+foreign project selectors, and viewer mutations before controller dispatch.
+Project, alert, API-key, log-search, analytics, and project-activity queries all
+carry an explicit organization/project scope. Ingestion additionally rejects a
+key whose project is missing, inactive, or belongs to another organization.
+`Phase9SecurityTest` passes 12/12 cross-resource authorization cases;
+`ProjectAuthorizationServiceTest`, `OrganizationAuthorizationServiceTest`,
+and `ApiKeyAuthenticationFilterTest` cover stale/missing tenant boundaries,
+foreign memberships, missing projects, and mismatched key organization scope.
+The organization and project controller suites cover operator/viewer
+mutation rejection and foreign-organization isolation. WebSocket
+authorization remains covered by the B4 interceptor/registry/publisher tests.
 Retention changes require current-organization `MANAGE` permission and
 `ProjectControllerTest` verifies a project operator cannot mutate them.
 Validation: backend `./gradlew :test --no-parallel` passed all 20 tests,
@@ -369,7 +376,7 @@ frontend lint, typecheck, test, and build passed with existing warnings only.
 - [x] A leaked database does not immediately reveal usable ingestion keys.
 - [x] Source applications cannot select another project through request data.
 
-Evidence (2026-08-02): `ApiKeyService` generates a 96-bit public lookup id and
+Evidence (2026-08-23): `ApiKeyService` generates a 96-bit public lookup id and
 256-bit random secret, stores only BCrypt `hashedSecret`, and exposes raw material
 only through create/rotate results. `ApiKeyController` maps list/revoke responses
 to metadata DTOs and requires `ORGANIZATION_ADMIN`; repository operations include
@@ -381,7 +388,8 @@ writes.
 
 Tests: `ApiKeyServiceTest` covers high entropy/hash-only storage, valid/malformed/
 unknown/incorrect/revoked keys, last-used throttling, rotation, and foreign-scope
-revoke; `ApiKeyAuthenticationFilterTest` covers the 429 per-key burst boundary;
+revoke; `ApiKeyAuthenticationFilterTest` covers the 429 per-key burst boundary,
+missing-project rejection, and mismatched organization scope;
 `Phase9SecurityTest` covers admin CRUD, metadata-only list, old-key invalidation,
 foreign project authorization, organization-document scope, and a payload
 project selector that cannot change the key scope. The canonical multi-module
@@ -589,8 +597,8 @@ held only in transient component state; they are not placed in `localStorage`
 or the metadata query cache. `ApiKeysPage.test.tsx` covers metadata leakage,
 one-time display/copy/dismiss, browser-storage safety, and confirmation gates.
 The backend Phase9 security suite passed 12/12 tests after adding the
-organization-document boundary check. The full backend application test passed
-77/77 tests in 24 suites. Frontend lint, typecheck, Vitest, and production build
+organization-document boundary check. The latest multi-module backend test
+passed 132 tests. Frontend lint, typecheck, Vitest, and production build
 now pass in the current workspace; the authenticated shared HTTP client attaches
 the in-memory access JWT to the lifecycle calls.
 
@@ -1252,7 +1260,7 @@ environment without committing any secret.
 - [x] A clean backend test run passes using isolated MongoDB.
 
 Evidence (2026-08-23): from `backend`,
-`$env:MONGODB_URI='mongodb://root:example_password@localhost:27017/log_monitor_test_i47?authSource=admin'; ./gradlew check build --no-daemon --no-parallel` completed `BUILD SUCCESSFUL` with 26 tasks and 127 tests passing. The run includes the MongoDB schema/index, query-plan, health/readiness, shutdown, API, alert, persistence, and SDK module suites. Boundary tests now explicitly cover exact alert thresholds, below-threshold suppression, cooldown expiry, and interruption-safe persistence retry backoff; the new auth-session TTL migration was also validated against an existing local database.
+`$env:MONGODB_URI='mongodb://root:example_password@localhost:27017/log_monitor_test?authSource=admin'; ./gradlew clean test build --no-daemon --no-parallel` completed `BUILD SUCCESSFUL` with 30 actionable tasks and 132 tests passing. The run includes the MongoDB schema/index, query-plan, health/readiness, shutdown, API, alert, persistence, authorization, and SDK module suites. Boundary tests cover exact alert thresholds, below-threshold suppression, cooldown expiry, interruption-safe persistence retry backoff, missing-project API-key rejection, and organization/project tenant isolation.
 
 ---
 
@@ -1381,7 +1389,10 @@ Gradle dependency vulnerability scanning, license review, and the remote
 Gitleaks/Dependency Review jobs still need a tool-backed result. The local
 production backend and frontend images built from the release branch and Docker
 Scout reported `0C/0H` fixable findings for both; the CI container job now
-enforces the same critical/high fail-fast contract.
+enforces the same critical/high fail-fast contract. The current hardening image
+tags `v0.1.0-b2-hardening` also built successfully, passed Nginx configuration
+validation, production Compose config validation, and Docker Scout `0C/0H`
+checks for backend (271 packages) and frontend (29 packages).
 
 ---
 
@@ -1498,7 +1509,7 @@ Actuator/Prometheus capture during a longer production-like run.
 - [x] estimate storage/day;
 - [x] calculate active retention volume;
 - [~] estimate index size;
-- [ ] define MongoDB disk threshold alerts;
+- [x] define MongoDB disk threshold alerts;
 - [x] define queue-capacity rationale;
 - [~] define worker/batch tuning guidance;
 - [~] define expected concurrent Live Tail clients;
@@ -1516,10 +1527,13 @@ client load, and alert volume. A documented example using 1,000,000 events/day,
 calculated 1.397 GiB raw/day, 1.886 GiB logical/day, and 56.578 GiB active
 logical retention. The same example reports a 50,000-event queue as 4,320
 seconds at the declared average rate and 352.619 seconds at the measured
-141.796 events/sec baseline. These are explicit assumptions, not production
-facts; production event volume, sanitized event-size samples, MongoDB index
-stats, disk-alert thresholds, Live Tail concurrency, and alert volume still
-require owner/staging measurements.
+141.796 events/sec baseline. `ops/monitoring/prometheus/platform-alerts.yml`
+now defines warning/critical MongoDB volume rules at 15%/5% free space and the
+scrape example includes a node-exporter target; production must map the
+matcher to the actual MongoDB data volume. These are explicit assumptions, not
+production facts; event volume, sanitized event-size samples, MongoDB index
+stats, Live Tail concurrency, and alert volume still require owner/staging
+measurements.
 
 ---
 

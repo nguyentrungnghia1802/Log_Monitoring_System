@@ -4,6 +4,7 @@ import com.example.logmonitor.auth.domain.ProjectMembershipRepository;
 import com.example.logmonitor.auth.domain.Role;
 import com.example.logmonitor.auth.domain.User;
 import com.example.logmonitor.auth.domain.UserRepository;
+import com.example.logmonitor.project.domain.ProjectRepository;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.stereotype.Service;
@@ -23,13 +24,16 @@ public class ProjectAuthorizationService {
 
     private final ProjectMembershipRepository membershipRepository;
     private final UserRepository userRepository;
+    private final ProjectRepository projectRepository;
 
     public ProjectAuthorizationService(
         ProjectMembershipRepository membershipRepository,
-        UserRepository userRepository
+        UserRepository userRepository,
+        ProjectRepository projectRepository
     ) {
         this.membershipRepository = membershipRepository;
         this.userRepository = userRepository;
+        this.projectRepository = projectRepository;
     }
 
     public AuthorizationDecision authorize(Authentication authentication, String projectId, Permission permission) {
@@ -49,6 +53,15 @@ public class ProjectAuthorizationService {
             || !user.get().isActive()
             || principal.organizationId() == null
             || !Objects.equals(user.get().getOrganizationId(), principal.organizationId())) {
+            return AuthorizationDecision.denied();
+        }
+
+        // A membership is only a capability. The selected project must also
+        // exist in the actor's current organization; otherwise a stale or
+        // malformed membership could be used as a cross-tenant selector.
+        if (projectId == null
+            || projectId.isBlank()
+            || projectRepository.findByIdAndOrganizationId(projectId, principal.organizationId()).isEmpty()) {
             return AuthorizationDecision.denied();
         }
 

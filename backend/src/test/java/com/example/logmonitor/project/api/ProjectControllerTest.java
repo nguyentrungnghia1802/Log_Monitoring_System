@@ -246,7 +246,7 @@ class ProjectControllerTest {
 
         mockMvc.perform(get("/api/v1/projects/" + foreign.getId())
                 .header("Authorization", "Bearer " + adminToken))
-            .andExpect(status().isNotFound())
-            .andExpect(jsonPath("$.error.code").value("PROJECT_NOT_FOUND"));
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     }
 }

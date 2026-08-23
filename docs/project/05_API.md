@@ -137,10 +137,9 @@ the project-level denial itself is `403`.
 | DELETE | `/api/v1/organizations/current/users/:userId` | Remove organization membership |
 
 `GET` organization routes require an active JWT user whose current organization
-matches the stored user record. Settings and membership mutations additionally
-require `ORGANIZATION_ADMIN`. The current organization document is created from
-the authenticated organization ID when a legacy installation has not materialized
-it yet.
+matches an existing active organization document and the stored user record.
+Settings and membership mutations additionally require
+`ORGANIZATION_ADMIN`.
 
 User creation requires a unique username, valid email, 12–128 character
 password, and one of `ORGANIZATION_ADMIN`, `PROJECT_OPERATOR`, or `VIEWER`.
@@ -149,7 +148,11 @@ active state; `DELETE` disables the user, clears organization membership, and
 removes project memberships. The final active organization administrator cannot
 be demoted, disabled, or removed (`409 FINAL_ORGANIZATION_ADMIN`). Successful
 settings and membership mutations create safe organization-scoped audit records.
-List and detail responses expose metadata only, never `passwordHash`.
+List and detail responses expose metadata only, never `passwordHash`. The
+authorization layer requires the organization document to exist and be active;
+management calls never materialize an organization from an arbitrary JWT
+claim. Local development creates the configured organization only through the
+explicit local-admin bootstrap.
 
 ---
 
@@ -185,7 +188,8 @@ replaces the default days and supported level overrides. DELETE performs a
 soft deactivation and is idempotent. All project mutation responses are
 audited with static summaries that contain no credentials.
 Invalid input returns 422, duplicate keys return 409 PROJECT_KEY_EXISTS, and
-a project outside the current organization returns 404 PROJECT_NOT_FOUND.
+a project outside the current organization is rejected at the project boundary
+with `403 FORBIDDEN` without revealing whether the selector exists.
 Valid ingestion keys for a deactivated project return 409 PROJECT_INACTIVE.
 
 ---
@@ -206,11 +210,12 @@ the selected project. List responses expose metadata only: `id`, `projectId`,
 `name`, stable `publicId`, `secretLast4`, lifecycle status, and timestamps. They
 never expose the raw key or its password hash.
 
-The controller resolves the selected project by both its document id and the
-principal's current organization before allowing list, create, rotate, or
-revoke. A global organization admin therefore cannot use a valid token to
-manage a project document from another organization; the API returns
-`PROJECT_NOT_FOUND` for that out-of-scope selector. The UI keeps the raw value
+The project interceptor resolves the selected project by both its document id
+and the principal's current organization before allowing any nested route.
+A global organization admin therefore cannot use a valid token to manage a
+project document from another organization; the API returns `403 FORBIDDEN`
+for that out-of-scope selector without revealing whether the project exists.
+The UI keeps the raw value
 only in transient component state for the one-time screen and copy action; it
 does not write the value to browser storage or the metadata query cache.
 

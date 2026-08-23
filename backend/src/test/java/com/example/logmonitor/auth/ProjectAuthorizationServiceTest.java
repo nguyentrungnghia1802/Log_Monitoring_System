@@ -7,6 +7,8 @@ import com.example.logmonitor.auth.domain.ProjectMembershipRepository;
 import com.example.logmonitor.auth.domain.Role;
 import com.example.logmonitor.auth.domain.User;
 import com.example.logmonitor.auth.domain.UserRepository;
+import com.example.logmonitor.project.domain.Project;
+import com.example.logmonitor.project.domain.ProjectRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -23,13 +25,17 @@ class ProjectAuthorizationServiceTest {
 
     private ProjectMembershipRepository membershipRepository;
     private UserRepository userRepository;
+    private ProjectRepository projectRepository;
     private ProjectAuthorizationService authorizationService;
 
     @BeforeEach
     void setUp() {
         membershipRepository = mock(ProjectMembershipRepository.class);
         userRepository = mock(UserRepository.class);
-        authorizationService = new ProjectAuthorizationService(membershipRepository, userRepository);
+        projectRepository = mock(ProjectRepository.class);
+        authorizationService = new ProjectAuthorizationService(membershipRepository, userRepository, projectRepository);
+        when(projectRepository.findByIdAndOrganizationId("project-a", "org-1"))
+            .thenReturn(Optional.of(new Project("project-a", "org-1", "project-a", "Project A")));
     }
 
     @Test
@@ -84,6 +90,22 @@ class ProjectAuthorizationServiceTest {
 
         var decision = authorizationService.authorize(
             authentication, "project-a", ProjectAuthorizationService.Permission.READ);
+
+        assertEquals(ProjectAuthorizationService.Failure.FORBIDDEN, decision.failure());
+    }
+
+    @Test
+    void rejectsMembershipThatPointsOutsideCurrentOrganization() {
+        JwtService.UserPrincipal principal = new JwtService.UserPrincipal("user-1", "operator", "org-1");
+        User user = new User("user-1", "operator", "operator@example.com", "hash", "org-1");
+        when(userRepository.findById("user-1")).thenReturn(Optional.of(user));
+        when(projectRepository.findByIdAndOrganizationId("foreign-project", "org-1"))
+            .thenReturn(Optional.empty());
+        when(membershipRepository.findByUserIdAndProjectId("user-1", "foreign-project"))
+            .thenReturn(Optional.of(new ProjectMembership("user-1", "foreign-project", Role.PROJECT_OPERATOR)));
+
+        var decision = authorizationService.authorize(
+            authenticationFor(principal), "foreign-project", ProjectAuthorizationService.Permission.READ);
 
         assertEquals(ProjectAuthorizationService.Failure.FORBIDDEN, decision.failure());
     }

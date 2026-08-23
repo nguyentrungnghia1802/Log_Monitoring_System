@@ -307,7 +307,11 @@ The repository includes a deployable monitoring baseline:
   metrics and an independent Blackbox Exporter readiness probe;
 - `ops/monitoring/prometheus/platform-alerts.yml` defines alerts for API and
   readiness outage, queue pressure, backpressure, persistence/Mongo failures,
-  heap/GC pressure, and alert-delivery failures.
+  MongoDB volume free space (warning below 15%, critical below 5%), heap/GC
+  pressure, and alert-delivery failures. The `node-exporter` scrape target in
+  `ops/monitoring/prometheus/scrape-config.example.yml` must be pointed at the
+  actual MongoDB data volume; the sample `/` and `/var/lib/mongodb` matchers
+  are deployment examples, not a substitute for validating the mounted path.
 
 The GitHub-hosted probe and the Prometheus/Blackbox path must run outside the
 backend deployment boundary. A failed application alert path therefore cannot
