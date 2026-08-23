@@ -77,6 +77,7 @@ public class OrganizationManagementService {
     }
 
     public List<MemberView> listMembers(String organizationId) {
+        ensureOrganization(organizationId);
         return userRepository.findByOrganizationIdOrderByCreatedAtAsc(organizationId).stream()
             .map(this::toMemberView)
             .toList();
@@ -90,6 +91,7 @@ public class OrganizationManagementService {
         Role role,
         String actor
     ) {
+        ensureOrganization(organizationId);
         String normalizedUsername = validateUsername(username);
         String normalizedEmail = validateEmail(email);
         validatePassword(password);
@@ -180,19 +182,13 @@ public class OrganizationManagementService {
         if (organizationId == null || organizationId.isBlank()) {
             throw validation("ORGANIZATION_REQUIRED", "Organization is required");
         }
-        return organizationRepository.findById(organizationId).orElseGet(() -> {
-            String normalizedId = organizationId.trim();
-            String slug = normalizedId.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-");
-            slug = slug.replaceAll("^-|-$", "");
-            if (slug.isBlank()) {
-                slug = "organization-" + normalizedId.hashCode();
-            }
-            return organizationRepository.save(new Organization(
-                normalizedId,
-                slug,
-                "Organization " + normalizedId
+        return organizationRepository.findById(organizationId.trim())
+            .filter(Organization::isActive)
+            .orElseThrow(() -> new OrganizationManagementException(
+                "ORGANIZATION_NOT_FOUND",
+                OrganizationManagementException.Kind.NOT_FOUND,
+                "Organization does not exist"
             ));
-        });
     }
 
     private OrganizationView toOrganizationView(Organization organization) {
@@ -221,6 +217,7 @@ public class OrganizationManagementService {
     }
 
     private User findMember(String organizationId, String userId) {
+        ensureOrganization(organizationId);
         return userRepository.findById(userId)
             .filter(user -> organizationId.equals(user.getOrganizationId()))
             .orElseThrow(() -> new OrganizationManagementException(

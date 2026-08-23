@@ -15,6 +15,8 @@ import com.example.logmonitor.auth.domain.UserRepository;
 import com.example.logmonitor.persistence.LogEventDocument;
 import com.example.logmonitor.project.domain.Project;
 import com.example.logmonitor.project.domain.ProjectRepository;
+import com.example.logmonitor.organization.domain.Organization;
+import com.example.logmonitor.organization.domain.OrganizationRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -63,6 +65,9 @@ class Phase9SecurityTest {
     private ProjectRepository projectRepository;
 
     @Autowired
+    private OrganizationRepository organizationRepository;
+
+    @Autowired
     private AlertRuleRepository alertRuleRepository;
 
     @Autowired
@@ -86,8 +91,11 @@ class Phase9SecurityTest {
         membershipRepository.deleteAll();
         apiKeyRepository.deleteAll();
         projectRepository.deleteAll();
+        organizationRepository.deleteAll();
         alertRuleRepository.deleteAll();
         alertOccurrenceRepository.deleteAll();
+
+        organizationRepository.save(new Organization("org1", "org-1", "Organization 1"));
 
         User user = userRepository.save(new User(null, "operator_user", "op@example.com", "hash", "org1"));
         userId = user.getId();
@@ -319,7 +327,7 @@ class Phase9SecurityTest {
 
         mockMvc.perform(get("/api/v1/projects/foreign-project/api-keys")
                 .header("Authorization", "Bearer " + globalAdminToken))
-            .andExpect(status().isNotFound())
-            .andExpect(jsonPath("$.code").value("PROJECT_NOT_FOUND"));
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     }
 }

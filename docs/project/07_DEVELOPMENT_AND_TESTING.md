@@ -154,7 +154,7 @@ Raw API-key secret may be printed once by an explicit local seed command, never 
 
 - project key normalization and organization-local uniqueness;
 - organization-admin project create/update/deactivate authorization;
-- authorized project listing and foreign-organization 404 isolation;
+- authorized project listing and foreign-organization 403 isolation;
 - retention validation and resolver configuration;
 - service discovery and 24-hour ingestion/error summaries from MongoDB;
 - project mutation audit records;

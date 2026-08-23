@@ -49,9 +49,10 @@ V1 may embed project service/environment metadata in `projects` instead of separ
 ```
 
 Organization settings are bounded to 20 string entries, 64 characters per key,
-and 256 characters per value. A legacy organization ID is lazily materialized
-when an authenticated organization endpoint is first read, so administration
-does not require a manual seed edit.
+and 256 characters per value. Management authorization requires an existing
+active organization document; legacy installations must materialize it through
+the explicit local-admin bootstrap or a reviewed migration, never from an
+arbitrary authenticated organization claim.
 
 ### Management user fields
 

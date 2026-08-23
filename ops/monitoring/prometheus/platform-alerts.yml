@@ -62,6 +62,36 @@ groups:
           summary: MongoDB commands are failing
           description: MongoDB command errors were recorded by the backend.
 
+      - alert: PlatformMongoDiskWarning
+        expr: |
+          (
+            node_filesystem_avail_bytes{job="node-exporter",mountpoint=~"/|/var/lib/mongodb",fstype!~"tmpfs|overlay"}
+            /
+            node_filesystem_size_bytes{job="node-exporter",mountpoint=~"/|/var/lib/mongodb",fstype!~"tmpfs|overlay"}
+          ) < 0.15
+        for: 15m
+        labels:
+          severity: warning
+          service: log-monitoring-platform
+        annotations:
+          summary: MongoDB storage is below 15 percent free
+          description: The node exporter reports sustained low free space on the MongoDB data volume or host filesystem.
+
+      - alert: PlatformMongoDiskCritical
+        expr: |
+          (
+            node_filesystem_avail_bytes{job="node-exporter",mountpoint=~"/|/var/lib/mongodb",fstype!~"tmpfs|overlay"}
+            /
+            node_filesystem_size_bytes{job="node-exporter",mountpoint=~"/|/var/lib/mongodb",fstype!~"tmpfs|overlay"}
+          ) < 0.05
+        for: 5m
+        labels:
+          severity: critical
+          service: log-monitoring-platform
+        annotations:
+          summary: MongoDB storage is below 5 percent free
+          description: Stop non-essential writes and follow the storage-pressure runbook before the volume is exhausted.
+
       - alert: PlatformHeapPressure
         expr: jvm_memory_used_bytes{area="heap"} / jvm_memory_max_bytes{area="heap"} > 0.85
         for: 10m

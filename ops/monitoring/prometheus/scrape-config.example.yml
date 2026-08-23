@@ -27,3 +27,11 @@ scrape_configs:
         target_label: instance
       - target_label: __address__
         replacement: blackbox-exporter:9115
+
+  # Required for the MongoDB volume-pressure rules in platform-alerts.yml.
+  # Point node-exporter at the host/volume that actually stores MongoDB data;
+  # do not assume the root filesystem is the database volume in production.
+  - job_name: node-exporter
+    static_configs:
+      - targets:
+          - node-exporter:9100

@@ -17,6 +17,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 @Component
@@ -60,11 +61,27 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
                 Optional<ApiKey> validKey = apiKeyService.validateApiKey(apiKeyHeader);
                 if (validKey.isPresent()) {
                     ApiKey key = validKey.get();
-                    if (projectRepository != null
-                        && projectRepository.findById(key.getProjectId()).map(project -> !project.isActive()).orElse(false)) {
-                        writeError(response, HttpServletResponse.SC_CONFLICT,
-                            "PROJECT_INACTIVE", "Project is inactive and cannot accept ingestion");
-                        return;
+                    if (projectRepository != null) {
+                        var project = projectRepository.findById(key.getProjectId());
+                        if (project.isEmpty()) {
+                            // Do not accept a key whose project was removed or
+                            // whose legacy scope no longer resolves.
+                            writeError(response, HttpServletResponse.SC_UNAUTHORIZED,
+                                "UNAUTHORIZED", "Invalid or revoked API key");
+                            return;
+                        }
+                        if (!project.get().isActive()) {
+                            writeError(response, HttpServletResponse.SC_CONFLICT,
+                                "PROJECT_INACTIVE", "Project is inactive and cannot accept ingestion");
+                            return;
+                        }
+                        if (key.getOrganizationId() != null
+                            && !key.getOrganizationId().isBlank()
+                            && !Objects.equals(key.getOrganizationId(), project.get().getOrganizationId())) {
+                            writeError(response, HttpServletResponse.SC_UNAUTHORIZED,
+                                "UNAUTHORIZED", "Invalid or revoked API key");
+                            return;
+                        }
                     }
                     String limiterKey = key.getId() != null ? key.getId() : key.getPublicId();
                     int capacity = Math.max(1, properties.getBurstCapacity());
