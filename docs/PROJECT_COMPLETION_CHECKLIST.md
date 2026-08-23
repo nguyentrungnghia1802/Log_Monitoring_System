@@ -1660,29 +1660,39 @@ runtime and is not silently treated as passed.
 
 ### Tasks
 
-- [ ] immutable version/tag strategy;
-- [ ] build from reviewed commit;
-- [ ] staging deployment;
-- [ ] smoke test;
+- [x] immutable version/tag strategy;
+- [x] build from reviewed commit;
+- [~] staging deployment;
+- [~] smoke test;
 - [ ] manual production approval;
 - [ ] production deployment;
-- [ ] readiness verification;
-- [ ] rollback procedure;
-- [ ] changelog/release notes;
-- [ ] preserve backward compatibility during deployment.
+- [~] readiness verification;
+- [x] rollback procedure;
+- [x] changelog/release notes;
+- [x] preserve backward compatibility during deployment.
 
 ### V1-specific caution
 
 Because the default queue is process memory:
 
-- [ ] deployment drain must be explicit;
-- [ ] rolling deployment cannot be described as zero-loss;
-- [ ] stop accepting traffic before shutdown;
-- [ ] observe remaining queue depth.
+- [x] deployment drain must be explicit;
+- [x] rolling deployment cannot be described as zero-loss;
+- [x] stop accepting traffic before shutdown;
+- [x] observe remaining queue depth.
 
 ### Exit criteria
 
-- [ ] A release can be deployed and rolled back using documented commands.
+- [~] A release can be deployed and rolled back using documented commands.
+
+Evidence (2026-08-23): `ops/release/verify-release.ps1` validates a clean
+`main` checkout, reviewed commit, SemVer-prefixed immutable image tags, and
+optional registry digests without printing secrets. `ops/release/README.md`
+defines build/Scout scan, staging smoke, owner approval, production drain,
+readiness checks, and rollback using previous immutable images. `CHANGELOG.md`
+records the unreleased hardening work. `compose.production.yaml` now passes
+explicit shutdown deadlines and has stop grace periods longer than the bounded
+application drain. Local readiness and graceful-shutdown tests passed, but
+owner-provisioned staging/production deployment and approval remain external.
 
 ---
 
@@ -1690,37 +1700,48 @@ Because the default queue is process memory:
 
 ### Policy decisions
 
-- [ ] decide whether raw logs are backed up;
-- [ ] align backup retention with log retention/privacy;
-- [ ] always back up configuration and alert state.
+- [x] decide whether raw logs are backed up;
+- [x] align backup retention with log retention/privacy;
+- [x] always back up configuration and alert state.
 
 ### Minimum backup scope
 
-- [ ] organizations;
-- [ ] users;
-- [ ] memberships;
-- [ ] projects;
-- [ ] API-key metadata;
-- [ ] alert rules;
-- [ ] alert occurrences;
-- [ ] audit events.
+- [x] organizations;
+- [x] users;
+- [x] memberships;
+- [x] projects;
+- [x] API-key metadata;
+- [x] alert rules;
+- [x] alert occurrences;
+- [x] audit events.
 
 ### Restore drill
 
-- [ ] run `mongodump`;
-- [ ] restore into isolated database;
-- [ ] verify indexes;
-- [ ] verify TTL;
-- [ ] verify login;
-- [ ] verify project access;
-- [ ] verify API keys;
-- [ ] verify ingestion;
-- [ ] verify search/analytics;
-- [ ] verify alerts.
+- [x] run `mongodump`;
+- [x] restore into isolated database;
+- [x] verify indexes;
+- [x] verify TTL;
+- [~] verify login;
+- [~] verify project access;
+- [~] verify API keys;
+- [~] verify ingestion;
+- [~] verify search/analytics;
+- [~] verify alerts.
 
 ### Exit criteria
 
-- [ ] A successful restore has been performed and documented.
+- [~] A successful restore has been performed and documented.
+
+Evidence (2026-08-23): `ops/backup/create-mongodb-backup.ps1` creates a
+configuration-only archive by default and requires `-IncludeRawLogs` for raw
+telemetry. `ops/backup/verify-mongodb-restore.ps1` restores through namespace
+rewriting into a unique database, verifies all configuration collections and
+the `auth_sessions` TTL; `-ExpectRawLogs` additionally verifies `log_events`
+and its TTL. Both local drills passed: config-only restored 14 documents and
+full restored 634 documents, with zero restore failures and cleanup of only
+the isolated database. Application-level login/project/API-key/ingestion/
+analytics/notification smoke against owner-provisioned staging remains
+pending.
 
 ---
 
@@ -1728,33 +1749,42 @@ Because the default queue is process memory:
 
 ### Required runbooks
 
-- [ ] API unavailable;
-- [ ] MongoDB unavailable;
-- [ ] queue saturation/backpressure;
-- [ ] memory pressure;
-- [ ] worker failure;
-- [ ] high persistence latency;
-- [ ] Live Tail drops;
-- [ ] alert storm;
-- [ ] notification provider failure;
-- [ ] leaked API key;
-- [ ] leaked JWT/provider secret;
-- [ ] disk/storage pressure;
-- [ ] bad deployment/rollback.
+- [x] API unavailable;
+- [x] MongoDB unavailable;
+- [x] queue saturation/backpressure;
+- [x] memory pressure;
+- [x] worker failure;
+- [x] high persistence latency;
+- [x] Live Tail drops;
+- [x] alert storm;
+- [x] notification provider failure;
+- [x] leaked API key;
+- [x] leaked JWT/provider secret;
+- [x] disk/storage pressure;
+- [x] bad deployment/rollback.
 
 ### Required drills
 
-- [ ] simulate MongoDB outage;
-- [ ] simulate queue saturation;
-- [ ] simulate notification failure;
-- [ ] simulate SIGTERM deployment;
-- [ ] rotate an API key;
-- [ ] restore a backup;
+- [~] simulate MongoDB outage;
+- [x] simulate queue saturation;
+- [~] simulate notification failure;
+- [x] simulate SIGTERM deployment;
+- [~] rotate an API key;
+- [x] restore a backup;
 - [ ] verify external alerting.
 
 ### Exit criteria
 
-- [ ] Operators have proven procedures for the most likely incidents.
+- [~] Operators have proven procedures for the most likely incidents.
+
+Evidence (2026-08-23): `docs/project/08_DEPLOYMENT_AND_OPERATIONS.md` now
+contains actionable API, dependency, queue, worker, persistence-latency,
+Live Tail, notification, credential, storage, deployment, and rollback
+runbooks. The local load suite proved queue saturation behavior, backend tests
+and the local `18080` startup proved graceful SIGTERM/readiness transitions,
+and the backup/restore drill passed. Mongo outage, real provider failure,
+credential rotation, and external alerting still require owner-controlled
+staging integrations.
 
 ---
 

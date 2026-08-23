@@ -171,6 +171,7 @@ class MongoSchemaAndIndexIntegrationTest {
         assertUniqueIndex("project_memberships", new Document("userId", 1).append("projectId", 1));
         assertUniqueIndex("api_keys", new Document("publicId", 1));
         assertUniqueIndex("auth_sessions", new Document("refreshTokenHash", 1));
+        assertTtlIndex("auth_sessions", "expiresAt", new Document("expiresAt", 1));
     }
 
     private Map<String, Document> indexes(String collectionName) {
@@ -191,6 +192,12 @@ class MongoSchemaAndIndexIntegrationTest {
             .findFirst()
             .orElseThrow(() -> new AssertionError("Missing unique index " + expectedKeys + " on " + collectionName));
         assertEquals(Boolean.TRUE, index.getBoolean("unique"));
+    }
+
+    private void assertTtlIndex(String collectionName, String name, Document expectedKeys) {
+        Map<String, Document> collectionIndexes = indexes(collectionName);
+        assertIndex(collectionIndexes, name, expectedKeys);
+        assertEquals(0L, ((Number) collectionIndexes.get(name).get("expireAfterSeconds")).longValue());
     }
 
     private void awaitMongo(BooleanSupplier condition) throws InterruptedException {
