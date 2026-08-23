@@ -1,6 +1,6 @@
 # Centralized Log Monitoring System
 
-This repository contains a working centralized log monitoring platform built as a modular monolith using Java 21, Spring Boot 3.x, MongoDB, and a React + Vite frontend.
+This repository contains a working centralized log monitoring platform built as a modular monolith using Java 21, Spring Boot 3.5.16, MongoDB, and a React + Vite frontend.
 
 ## Overview
 
@@ -94,6 +94,10 @@ the validator never prints secret values. Put the external Nginx edge from
 accepting internet traffic. HTTPS termination, backups, image scanning, and
 incident drills remain deployment-owner responsibilities documented in
 `docs/project/08_DEPLOYMENT_AND_OPERATIONS.md`.
+
+Release preflight/rollback commands live in `ops/release/README.md`. Local or
+staging Mongo backup/restore drills live in `ops/backup/README.md`; the default
+archive excludes raw `log_events` unless `-IncludeRawLogs` is explicitly used.
 
 ## Key endpoints
 

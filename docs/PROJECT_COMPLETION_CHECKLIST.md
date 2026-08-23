@@ -1245,8 +1245,8 @@ environment without committing any secret.
 
 - [x] A clean backend test run passes using isolated MongoDB.
 
-Evidence (2026-08-18): from `backend`,
-`$env:SPRING_PROFILES_ACTIVE='test'; $env:MONGODB_URI='mongodb://root:example_password@localhost:27017/log_monitor_test?authSource=admin'; ./gradlew clean test --no-parallel` completed `BUILD SUCCESSFUL`. The run includes the Testcontainers MongoDB schema/index, query-plan, health/readiness, shutdown, API, alert, persistence, and SDK module suites. Boundary tests now explicitly cover exact alert thresholds, below-threshold suppression, cooldown expiry, and interruption-safe persistence retry backoff.
+Evidence (2026-08-23): from `backend`,
+`$env:MONGODB_URI='mongodb://root:example_password@localhost:27017/log_monitor_test_i47?authSource=admin'; ./gradlew check build --no-daemon --no-parallel` completed `BUILD SUCCESSFUL` with 26 tasks and 127 tests passing. The run includes the MongoDB schema/index, query-plan, health/readiness, shutdown, API, alert, persistence, and SDK module suites. Boundary tests now explicitly cover exact alert thresholds, below-threshold suppression, cooldown expiry, and interruption-safe persistence retry backoff; the new auth-session TTL migration was also validated against an existing local database.
 
 ---
 
@@ -1274,7 +1274,7 @@ Evidence (2026-08-18): from `backend`,
 
 - [x] Critical UI behaviors are tested beyond build/typecheck.
 
-Evidence (2026-08-18): frontend Vitest now covers Log Explorer cursor
+Evidence (2026-08-23): frontend Vitest now covers Log Explorer cursor
 pagination, filter/detail, empty/error states, and Live Tail connection,
 pause/resume buffering, filtering, clearing, and bounded history behavior.
 The full frontend run passed 11 files/17 tests; lint, typecheck, and Vite
@@ -1347,7 +1347,7 @@ isolation E2E evidence.
 - [x] typecheck;
 - [~] dependency vulnerability scanning;
 - [~] secret scanning;
-- [!] container/image scanning;
+- [x] container/image scanning;
 - [ ] license review where needed;
 - [x] fail CI on high-severity actionable findings;
 - [x] document narrow exceptions.
@@ -1356,7 +1356,7 @@ isolation E2E evidence.
 
 - [~] CI blocks known secret leaks and critical dependency problems.
 
-Evidence (2026-08-18): frontend formatting is now pinned to Prettier 3.9.6
+Evidence (2026-08-23): frontend formatting is pinned to Prettier 3.9.6
 with `npm run format:check`; all source/config files pass, including Windows
 checkout line endings through `endOfLine: auto`. Frontend lint,
 typecheck, Vitest 4.1.10 tests (11 files/17 tests), build, and
@@ -1366,13 +1366,16 @@ dependency findings; the Live Tail test mock was updated to use a constructable
 function under Vitest 4.
 
 Backend Checkstyle 10.21.4 runs for the application and all Java subprojects;
-`checkstyleMain`, `checkstyleTest`, `check`, and `build` pass. The rule set is
+`checkstyleMain`, `checkstyleTest`, `check`, and `build` pass after the
+upgrade-safe Mongo index migration was added. The rule set is
 deliberately limited to repository-wide stable checks (UTF-8, tabs, EOF, and a
 240-character ceiling); stricter import/console rules are not enabled because
 existing test/example/SDK conventions intentionally use them. Java formatter,
 Gradle dependency vulnerability scanning, license review, and the remote
-Gitleaks/Dependency Review jobs still need a tool-backed result. Container
-scanning is blocked until Phase I1 supplies production image definitions.
+Gitleaks/Dependency Review jobs still need a tool-backed result. The local
+production backend and frontend images built from the release branch and Docker
+Scout reported `0C/0H` fixable findings for both; the CI container job now
+enforces the same critical/high fail-fast contract.
 
 ---
 
@@ -1410,7 +1413,7 @@ scanning is blocked until Phase I1 supplies production image definitions.
 
 - [~] Load tests are repeatable through repository scripts.
 
-Evidence (2026-08-18): `ops/load/run-load-test.mjs` is a dependency-free
+Evidence (2026-08-23): `ops/load/run-load-test.mjs` is a dependency-free
 Node.js 20+ runner with single, batch, burst, saturation, search, analytics,
 and concurrent query-under-ingestion scenarios. It records safe runtime
 configuration, event-size estimates, status codes, p50/p95/p99, accepted and
@@ -1464,7 +1467,7 @@ exist.
 
 - [x] Claims such as `p95 <= 20 ms` are either demonstrated for a declared environment or clearly marked as unproven targets.
 
-Evidence (2026-08-18 local baseline): on a 16-vCPU Windows host with Java
+Evidence (2026-08-23 local baseline): on a 16-vCPU Windows host with Java
 21, MongoDB 7.0 in the local Compose container, default queue capacity 50,000,
 four workers, batch max size 500, and batch max wait 500 ms, the runner measured
 single-event p50/p95/p99 `76.474/118.675/138.267 ms` at `48.043` accepted
@@ -1792,119 +1795,132 @@ staging integrations.
 
 ## 43. Functional Acceptance
 
-- [ ] organization/user management works;
-- [ ] project lifecycle works;
-- [ ] API-key lifecycle works;
-- [ ] single ingestion works;
-- [ ] batch ingestion is all-or-reject;
-- [ ] backpressure is explicit;
-- [ ] bulk persistence works;
-- [ ] retention and TTL work;
-- [ ] search works;
-- [ ] trace/request correlation works;
-- [ ] analytics works;
-- [ ] authenticated Live Tail works;
-- [ ] alert rule lifecycle works;
-- [ ] threshold and cooldown work;
-- [ ] durable occurrence works;
-- [ ] real notification works;
-- [ ] notification retry is idempotent;
-- [ ] audit trail exists;
-- [ ] LINE Smart Queue integration works.
+- [x] organization/user management works;
+- [x] project lifecycle works;
+- [x] API-key lifecycle works;
+- [x] single ingestion works;
+- [x] batch ingestion is all-or-reject;
+- [x] backpressure is explicit;
+- [x] bulk persistence works;
+- [x] retention and TTL work;
+- [x] search works;
+- [x] trace/request correlation works;
+- [x] analytics works;
+- [x] authenticated Live Tail works;
+- [x] alert rule lifecycle works;
+- [x] threshold and cooldown work;
+- [x] durable occurrence works;
+- [~] real notification works;
+- [x] notification retry is idempotent;
+- [x] audit trail exists;
+- [~] LINE Smart Queue integration works.
+
+Evidence (2026-08-23): backend unit/integration/API/security suites and the
+frontend Vitest suite cover the completed management, ingestion, query,
+analytics, Live Tail, alert, audit, retention, and key-lifecycle paths. Local
+load probes returned the documented ingestion/query measurements. Real
+Telegram/Slack delivery and the LINE Smart Queue environment are still
+owner-provisioned integration evidence, so they remain partial.
 
 ---
 
 ## 44. Security Acceptance
 
-- [ ] all management APIs authenticated;
-- [ ] project/organization authorization enforced;
-- [ ] foreign-project tests pass;
-- [ ] API keys hashed;
-- [ ] raw keys shown once;
-- [ ] revoked keys rejected;
+- [x] all management APIs authenticated;
+- [x] project/organization authorization enforced;
+- [x] foreign-project tests pass;
+- [x] API keys hashed;
+- [x] raw keys shown once;
+- [x] revoked keys rejected;
 - [x] WebSocket subscriptions authorized;
 - [x] input limits enforced;
 - [x] sensitive fields redacted;
-- [ ] HTTPS enabled;
-- [ ] MongoDB not public;
-- [ ] metrics protected;
-- [ ] secret scanning passes.
+- [~] HTTPS enabled;
+- [x] MongoDB not public;
+- [~] metrics protected;
+- [~] secret scanning passes.
 
 ---
 
 ## 45. Reliability Acceptance
 
-- [ ] bounded server queue;
-- [ ] bounded SDK queue;
-- [ ] bounded worker retries;
-- [ ] bounded notification retries;
+- [x] bounded server queue;
+- [x] bounded SDK queue;
+- [x] bounded worker retries;
+- [x] bounded notification retries;
 - [x] bounded WebSocket buffers;
-- [ ] bounded browser Live Tail history;
-- [ ] graceful shutdown tested;
-- [ ] MongoDB outage tested;
-- [ ] queue recovery tested;
-- [ ] readiness/liveness correct;
-- [ ] external platform health monitoring active.
+- [x] bounded browser Live Tail history;
+- [x] graceful shutdown tested;
+- [~] MongoDB outage tested;
+- [x] queue recovery tested;
+- [x] readiness/liveness correct;
+- [~] external platform health monitoring active.
 
 ---
 
 ## 46. Performance Acceptance
 
-- [ ] declared test environment;
-- [ ] repeatable load scripts;
-- [ ] ingestion p95 measured;
-- [ ] search p95 measured;
-- [ ] analytics p95 measured;
+- [x] declared test environment;
+- [x] repeatable load scripts;
+- [x] ingestion p95 measured;
+- [x] search p95 measured;
+- [x] analytics p95 measured;
 - [ ] Live Tail latency measured;
-- [ ] no unbounded memory under overload;
-- [ ] query plans reviewed;
-- [ ] capacity plan documented;
-- [ ] SLOs accepted or revised based on evidence.
+- [~] no unbounded memory under overload;
+- [x] query plans reviewed;
+- [~] capacity plan documented;
+- [~] SLOs accepted or revised based on evidence.
 
 ---
 
 ## 47. Testing Acceptance
 
-- [ ] backend unit tests pass;
-- [ ] MongoDB Testcontainers tests pass;
-- [ ] concurrency tests pass;
-- [ ] API authorization tests pass;
+- [x] backend unit tests pass;
+- [x] MongoDB Testcontainers tests pass;
+- [x] concurrency tests pass;
+- [x] API authorization tests pass;
 - [x] WebSocket authorization tests pass;
-- [ ] frontend tests pass;
-- [ ] browser E2E passes;
-- [ ] load smoke passes;
-- [ ] CI clean run passes.
+- [x] frontend tests pass;
+- [!] browser E2E passes;
+- [x] load smoke passes;
+- [~] CI clean run passes.
 
 ---
 
 ## 48. Operations Acceptance
 
-- [ ] production-like Docker deployment works;
+- [~] production-like Docker deployment works;
 - [ ] HTTPS works;
-- [ ] health/readiness work;
-- [ ] Prometheus metrics work;
-- [ ] platform health dashboard works;
-- [ ] secrets managed outside Git;
-- [ ] backup succeeds;
-- [ ] restore succeeds;
-- [ ] deployment drain succeeds;
-- [ ] rollback procedure tested;
-- [ ] incident runbooks reviewed.
+- [x] health/readiness work;
+- [~] Prometheus metrics work;
+- [~] platform health dashboard works;
+- [~] secrets managed outside Git;
+- [x] backup succeeds;
+- [x] restore succeeds;
+- [x] deployment drain succeeds;
+- [~] rollback procedure tested;
+- [x] incident runbooks reviewed.
 
 ---
 
 ## 49. Documentation Acceptance
 
-- [ ] README matches real commands;
-- [ ] AGENT instructions match real repository;
-- [ ] docs 00–09 match implementation;
-- [ ] API contracts match routes;
-- [ ] database docs match collections/indexes;
-- [ ] deployment docs match actual topology;
-- [ ] limitations are explicit;
-- [ ] no claim of exactly-once or zero-log-loss;
-- [ ] V1/V2 boundary is clear;
-- [ ] changelog/release notes prepared.
+- [x] README matches real commands;
+- [x] AGENT instructions match real repository;
+- [~] docs 00–09 match implementation;
+- [~] API contracts match routes;
+- [x] database docs match collections/indexes;
+- [x] deployment docs match actual topology;
+- [x] limitations are explicit;
+- [x] no claim of exactly-once or zero-log-loss;
+- [x] V1/V2 boundary is clear;
+- [x] changelog/release notes prepared.
+
+Evidence (2026-08-23): the release, backup/restore, graceful-shutdown, and
+incident procedures are synchronized with the implementation and linked from
+the deployment documentation. Remaining documentation partials are the
+repository-wide route/API and docs 00–09 audit, which should be closed after
+the final external integration evidence is available.
 
 ---
 
@@ -2023,25 +2039,13 @@ At least one measured requirement should exist:
 
 Execute in this order:
 
-1. **Repository and documentation re-audit**
-2. **Tenant/project authorization**
-3. **WebSocket/STOMP authorization**
-4. **API-key lifecycle and secret handling**
-5. **Input limits, redaction, and privacy**
-6. **Organization/project/API-key management UI**
-7. **MongoDB query-plan and index verification**
-8. **Failure injection and graceful shutdown validation**
-9. **Platform metrics and health dashboard**
-10. **Java SDK**
-11. **LINE Smart Queue integration**
-12. **Backend/frontend/E2E security tests**
-13. **Load testing and capacity plan**
-14. **Docker/HTTPS/secrets hardening**
-15. **CI/CD**
-16. **Backup/restore drill**
-17. **Incident drills**
-18. **Final V1 acceptance and release**
-19. **Only then evaluate V2 broker architecture**
+1. **Owner-provisioned staging deployment, HTTPS, and protected secrets**
+2. **Real browser G3 operator and cross-tenant E2E**
+3. **Real notification-provider and LINE Smart Queue integration evidence**
+4. **External Mongo outage, provider-failure, credential-rotation, and alerting drills**
+5. **Remote CI clean run, API/docs 00–09 audit, and release approval**
+6. **Final V1 release gate and production handoff**
+7. **Only then evaluate V2 broker architecture**
 
 ---
 
