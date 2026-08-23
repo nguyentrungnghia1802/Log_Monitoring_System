@@ -22,7 +22,9 @@ public class AuthSession {
 
     private Instant createdAt;
 
-    @Indexed(expireAfter = "0s")
+    // MongoLegacyIndexMigration removes a pre-TTL index with this same name
+    // before Spring Data recreates it with the required expiry option.
+    @Indexed(name = "expiresAt", expireAfter = "0s")
     private Instant expiresAt;
 
     private Instant revokedAt;

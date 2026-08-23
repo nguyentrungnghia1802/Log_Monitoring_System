@@ -46,6 +46,8 @@ services:
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--XX:InitialRAMPercentage=25.0 -XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError}
+      SHUTDOWN_TIMEOUT: ${SHUTDOWN_TIMEOUT:-30s}
+      SHUTDOWN_TIMEOUT_MS: ${SHUTDOWN_TIMEOUT_MS:-25000}
     expose:
       - "8080"
     depends_on:
@@ -71,6 +73,7 @@ services:
       start_period: 45s
     mem_limit: ${BACKEND_MEMORY_LIMIT:-1g}
     cpus: ${BACKEND_CPU_LIMIT:-1.5}
+    stop_grace_period: ${BACKEND_STOP_GRACE_PERIOD:-40s}
 
   frontend:
     image: ${LOG_MONITOR_FRONTEND_IMAGE:?Set an immutable LOG_MONITOR_FRONTEND_IMAGE}
@@ -100,6 +103,7 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+    stop_grace_period: ${FRONTEND_STOP_GRACE_PERIOD:-20s}
 
 volumes:
   mongodb_production_data:

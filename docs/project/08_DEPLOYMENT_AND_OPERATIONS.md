@@ -65,6 +65,10 @@ complete production release: external HTTPS termination, image
 signing/scanning, backup/restore, and owner-approved secret delivery are still
 deployment evidence items.
 
+The repeatable release preflight, staging smoke, drain, and rollback commands
+are maintained in `ops/release/README.md`. Do not treat a successful local
+Compose start as production approval.
+
 ### External HTTPS edge
 
 `ops/nginx/production-edge.conf.example` is the public reverse-proxy template.
@@ -332,6 +336,20 @@ Production policy must decide whether raw log events are backed up. TTL already 
 
 Retention and backup policies must be aligned.
 
+The repository provides a safe local/staging drill. By default it creates a
+configuration/alert/audit archive and excludes raw `log_events`; use the
+explicit full mode only when the environment's retention and privacy policy
+allows raw telemetry in backups:
+
+```powershell
+pwsh -File ops/backup/create-mongodb-backup.ps1
+pwsh -File ops/backup/create-mongodb-backup.ps1 -IncludeRawLogs
+```
+
+Archives are written to the ignored `backups/` directory for local validation.
+Production operators must copy them to an approved encrypted backup store and
+must not commit or retain them beyond the approved policy.
+
 ---
 
 ## 9. Restore
@@ -350,6 +368,25 @@ After restore verify:
 
 A restore drill should be tested, not assumed.
 
+The structural drill restores into a uniquely named database, verifies the
+configuration collections and `auth_sessions.expiresAt` TTL, then drops only
+that verification database:
+
+```powershell
+pwsh -File ops/backup/verify-mongodb-restore.ps1 `
+  -BackupFile .\backups\log-monitoring-config-<timestamp>.archive.gz
+pwsh -File ops/backup/verify-mongodb-restore.ps1 `
+  -BackupFile .\backups\log-monitoring-full-<timestamp>.archive.gz `
+  -ExpectRawLogs
+```
+
+The script proves archive integrity and Mongo schema/index restoration, not
+application authentication or notification delivery. Staging must additionally
+run the release smoke sequence. The application bootstrap includes
+`MongoLegacyIndexMigration`, which removes an old non-TTL `expiresAt` index
+before Spring Data recreates the required TTL index; this is required for
+upgrades of existing databases and is covered by the local startup drill.
+
 ---
 
 ## 10. Graceful deployment
@@ -365,6 +402,15 @@ For a single-instance V1:
 7. start;
 8. wait for readiness;
 9. smoke ingestion and search.
+
+The backend marks readiness as refusing traffic before it stops the WebSocket
+broker and persistence worker. The edge must stop sending new traffic first;
+operators should observe readiness become unhealthy (normally HTTP `503` or a
+closed connection), record `ingestion_queue_depth`, and allow the configured
+`SHUTDOWN_TIMEOUT_MS` drain window before process termination. Compose uses a
+backend stop grace period longer than that application drain window. A process
+crash or forced timeout can still lose events accepted into the in-memory
+queue, so this sequence is not a zero-loss rolling deployment.
 
 A rolling multi-instance deployment is a later architecture step because process-memory queues complicate zero-loss rolling behavior.
 
@@ -446,6 +492,93 @@ Controls:
 6. adjust rule based on evidence.
 
 All changes are audited.
+
+### Additional runbook — API unavailable
+
+1. Confirm the independent readiness probe and the edge/frontend health.
+2. Compare API, readiness, Mongo, JVM, and container-restart alerts to locate
+   whether the failure is edge, process, or dependency scoped.
+3. Stop sending new traffic if the backend is flapping; do not repeatedly
+   restart a process while the queue or MongoDB is unhealthy.
+4. Inspect the last deployment, container logs, readiness state, and resource
+   limits. Roll back using `ops/release/README.md` when the release is the
+   likely cause.
+5. Verify readiness, ingestion admission, search, and metrics before reopening
+   traffic.
+
+### Additional runbook — worker failure
+
+1. Check `ingestion_persistence_failures_total`, queue depth, worker logs, and
+   Mongo command failures.
+2. Confirm whether the worker is retrying a bounded batch or has stopped.
+3. Preserve the failed-batch/error evidence, restore Mongo connectivity if it
+   is the cause, and restart only after the dependency is healthy.
+4. Watch queue drain and failed-batch counters. Communicate the V1 pre-MongoDB
+   loss window if admission was accepted before persistence.
+
+### Additional runbook — high persistence latency
+
+1. Compare ingestion p95/p99, batch size, Mongo command duration, queue depth,
+   CPU, disk latency, and index/storage growth.
+2. Check for an unplanned query/index change and review the query-plan evidence.
+3. Reduce producer verbosity or batch pressure temporarily; do not raise queue
+   capacity as the first response.
+4. Restore normal settings only after latency and queue depth return to the
+   accepted baseline.
+
+### Additional runbook — Live Tail drops
+
+1. Check WebSocket connection counts, authorization failures, dropped-event
+   metrics, outbound queue saturation, and proxy upgrade errors.
+2. Confirm the client is subscribed only to an authorized project and that the
+   edge forwards `Upgrade`/`Connection` headers.
+3. Reconnect one client at a time after correcting origin, proxy, or filter
+   configuration. Do not disable server-side authorization to recover a view.
+4. Record the dropped-event window; Live Tail is an observation channel and
+   does not replace persisted search.
+
+### Additional runbook — notification provider failure
+
+1. Check notification failure/retry counters and provider response classes
+   without logging tokens or webhook URLs.
+2. Confirm alert occurrences are durable and that cooldown/idempotency prevents
+   duplicate sends.
+3. Pause or route the affected notification mode, rotate credentials if the
+   provider reports compromise, and replay only through the bounded retry
+   policy.
+4. Verify one controlled delivery before re-enabling the alert rules.
+
+### Additional runbook — leaked credentials
+
+For a leaked API key, revoke it immediately, issue a replacement, verify the
+old key receives `401/403`, and audit the affected project. For a leaked JWT
+secret or notification credential, stop affected traffic, rotate the secret in
+the protected store, restart all instances that cache it, invalidate impacted
+sessions/tokens as required, and verify authentication and notification
+delivery. Never put the value in a ticket, chat, command output, or Git commit.
+
+### Additional runbook — disk/storage pressure
+
+1. Check Mongo volume usage, index size, backup retention, and container disk
+   usage from an independent host monitor.
+2. Confirm TTL cleanup is progressing and that backups have not exceeded the
+   approved retention window.
+3. Preserve required backups, remove only approved expired artifacts, and
+   reduce raw telemetry volume or retention after owner approval.
+4. Do not delete Mongo data files or indexes as an emergency shortcut; restore
+   capacity and validate query/index health first.
+
+### Additional runbook — bad deployment and rollback
+
+1. Drain the edge and capture the release version, reviewed commit, image
+   digests, queue depth, readiness, and backup ID.
+2. Switch the protected environment to the last known-good immutable images,
+   validate Compose, and start without rebuilding.
+3. Verify index compatibility, readiness, ingestion, search/analytics, alerts,
+   metrics, and WebSocket authorization.
+4. Keep the failed images and backup for incident analysis. Do not perform an
+   unreviewed data rollback; Mongo data migrations require an approved repair
+   plan.
 
 ---
 
