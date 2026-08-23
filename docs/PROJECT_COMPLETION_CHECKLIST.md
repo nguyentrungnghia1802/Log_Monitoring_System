@@ -1768,7 +1768,7 @@ pending.
 
 ### Required drills
 
-- [~] simulate MongoDB outage;
+- [x] simulate MongoDB outage;
 - [x] simulate queue saturation;
 - [~] simulate notification failure;
 - [x] simulate SIGTERM deployment;
@@ -1785,9 +1785,12 @@ contains actionable API, dependency, queue, worker, persistence-latency,
 Live Tail, notification, credential, storage, deployment, and rollback
 runbooks. The local load suite proved queue saturation behavior, backend tests
 and the local `18080` startup proved graceful SIGTERM/readiness transitions,
-and the backup/restore drill passed. Mongo outage, real provider failure,
-credential rotation, and external alerting still require owner-controlled
-staging integrations.
+and the backup/restore drill passed. Real provider failure, credential
+rotation, and external alerting still require owner-controlled staging
+integrations. The local Mongo outage drill on `2026-08-23` returned readiness
+`200` before `docker pause log_monitor_mongodb`, no response (`000`) while
+Mongo was paused, and readiness `200` again after `docker unpause`; the Mongo
+container remained healthy after recovery.
 
 ---
 
@@ -1851,7 +1854,7 @@ owner-provisioned integration evidence, so they remain partial.
 - [x] bounded WebSocket buffers;
 - [x] bounded browser Live Tail history;
 - [x] graceful shutdown tested;
-- [~] MongoDB outage tested;
+- [x] MongoDB outage tested;
 - [x] queue recovery tested;
 - [x] readiness/liveness correct;
 - [~] external platform health monitoring active.
