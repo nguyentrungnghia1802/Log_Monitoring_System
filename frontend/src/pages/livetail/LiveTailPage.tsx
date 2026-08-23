@@ -31,9 +31,11 @@ export function LiveTailPage() {
       return;
     }
 
+    const defaultWsProtocol =
+      window.location.protocol === "https:" ? "wss:" : "ws:";
     const wsUrl =
       import.meta.env.VITE_WS_URL?.trim() ||
-      `ws://${window.location.hostname}:8080/ws-logs`;
+      `${defaultWsProtocol}//${window.location.host}/ws-logs`;
     const destination = `/user/queue/projects/${projectId}/livetail`;
     const subscriptionRef = {
       current: undefined as StompSubscription | undefined,

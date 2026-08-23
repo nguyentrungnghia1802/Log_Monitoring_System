@@ -1520,23 +1520,42 @@ require owner/staging measurements.
 
 ### Tasks
 
-- [ ] multi-stage backend image;
-- [ ] production frontend image;
-- [ ] non-root execution where practical;
-- [ ] `.dockerignore`;
-- [ ] health checks;
-- [ ] JVM container-aware memory configuration;
-- [ ] explicit CPU/memory limits in production-like deployment;
-- [ ] persistent MongoDB volume for development baseline;
-- [ ] MongoDB authentication;
-- [ ] avoid public MongoDB exposure in production;
-- [ ] internal network isolation;
-- [ ] no secrets baked into images;
-- [ ] immutable image tags for release.
+- [x] multi-stage backend image;
+- [x] production frontend image;
+- [x] non-root execution where practical;
+- [x] `.dockerignore`;
+- [x] health checks;
+- [x] JVM container-aware memory configuration;
+- [x] explicit CPU/memory limits in production-like deployment;
+- [x] persistent MongoDB volume for development baseline;
+- [x] MongoDB authentication;
+- [x] avoid public MongoDB exposure in production;
+- [x] internal network isolation;
+- [x] no secrets baked into images;
+- [~] immutable image tags for release.
 
 ### Exit criteria
 
-- [ ] Production-like Compose starts without source-development dependencies or exposed MongoDB.
+- [~] Production-like Compose starts without source-development dependencies or exposed MongoDB.
+
+Evidence (2026-08-23): `backend/Dockerfile` builds the Java 21 multi-module
+boot jar and runs it as UID/GID 10001 with container-aware JVM percentages and
+a liveness healthcheck. `frontend/Dockerfile` builds with `npm ci`, serves the
+SPA through non-root Nginx on port 8080, and has a healthcheck; its config
+proxies API and WebSocket traffic without exposing Actuator. Root/backend/
+frontend Docker ignore files exclude build output, dependencies, logs, and
+environment files. `compose.production.yaml` requires image references,
+secrets, Mongo authentication, internal-only Mongo networking, a persistent
+volume, read-only filesystems, tmpfs, dropped capabilities, no-new-privileges,
+and CPU/memory limits. The Live Tail default now follows the same-origin
+`ws:`/`wss:` edge URL, so the production proxy is usable without a hardcoded
+port.
+
+The Compose config and images were not started in this environment because
+Docker Desktop became unavailable: `docker compose up -d mongodb` failed with
+`open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file
+specified`. Therefore Compose startup, Docker build, runtime healthchecks,
+immutable registry tags, and image scanning remain pending external validation.
 
 ---
 
@@ -1547,17 +1566,23 @@ require owner/staging measurements.
 - [ ] configure domain;
 - [ ] terminate HTTPS;
 - [ ] redirect or reject insecure HTTP;
-- [ ] proxy frontend/API/WebSocket correctly;
+- [~] proxy frontend/API/WebSocket correctly;
 - [ ] validate WebSocket upgrade headers;
 - [ ] configure CORS for the intended origin;
-- [ ] configure security headers;
-- [ ] protect Actuator/Prometheus;
+- [~] configure security headers;
+- [~] protect Actuator/Prometheus;
 - [ ] rate-limit at application and/or edge;
 - [ ] restrict MongoDB network access.
 
 ### Exit criteria
 
 - [ ] The deployed platform is accessed through HTTPS and MongoDB is not publicly reachable.
+
+Evidence (2026-08-23, configuration only): the production Nginx image proxies
+`/api/` and upgrades `/ws-logs`, emits baseline security headers, and returns
+404 for `/actuator/`; the production Spring profile exposes only health/info.
+TLS termination, domain/CORS policy, external edge validation, and runtime
+WebSocket upgrade checks remain pending staging infrastructure.
 
 ---
 

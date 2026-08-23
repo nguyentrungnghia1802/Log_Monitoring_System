@@ -1,0 +1,32 @@
+spring:
+  data:
+    mongodb:
+      uri: ${MONGODB_URI}
+
+server:
+  shutdown: graceful
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+local-bootstrap:
+  admin:
+    enabled: false
+
+jwt:
+  secret: ${JWT_SECRET}
+
+auth:
+  refresh-cookie-secure: true
+  refresh-cookie-same-site: Strict
+
+security:
+  redaction:
+    enabled: true
