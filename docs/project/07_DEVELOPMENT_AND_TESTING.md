@@ -108,7 +108,7 @@ Raw API-key secret may be printed once by an explicit local seed command, never 
 | WebSocket integration | Spring test client | authorization/filtering/fan-out |
 | Frontend unit/component | Vitest + Testing Library | filters, dashboards, live-tail behavior |
 | Browser E2E | Playwright | login, key creation, ingestion, search, alert flow |
-| Load | k6 or Gatling | ingestion latency/throughput/backpressure |
+| Load | `ops/load/run-load-test.mjs` (Node.js 20+) | ingestion latency/throughput/backpressure and query-under-ingestion probes |
 
 ---
 
@@ -472,7 +472,27 @@ npm run test
 npm run build
 ```
 
-E2E/load scripts should be standardized later in repository scripts.
+Load:
+
+```powershell
+$env:LM_LOAD_BASE_URL='http://localhost:18080'
+$env:LM_LOAD_API_KEY='<project-scoped-ingestion-key>'
+node ops/load/run-load-test.mjs --scenario single,batch,burst,saturation --total-events 1000 --batch-size 100 --report load-test-results/h1-ingestion.json
+```
+
+The runner records p50/p95/p99, accepted/rejected requests, accepted events,
+throughput, status codes, and safe runtime configuration. It does not write
+API keys or bearer tokens. See [`ops/load/README.md`](../../ops/load/README.md)
+for management probes, concurrent query-under-ingestion scenarios, the
+capacity estimator, and the explicit `not-run` protocol-dependent scenarios.
+
+Capacity planning requires declared workload assumptions:
+
+```powershell
+node ops/load/estimate-capacity.mjs --events-per-day 1000000 --average-event-bytes 1500 --retention-days 30 --measured-events-per-second 141.796 --report load-test-results/h3-capacity.json
+```
+
+The estimator is an assumption calculator, not a production sizing claim.
 
 ---
 

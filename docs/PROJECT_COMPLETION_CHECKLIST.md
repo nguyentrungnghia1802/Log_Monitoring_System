@@ -1357,7 +1357,8 @@ isolation E2E evidence.
 - [~] CI blocks known secret leaks and critical dependency problems.
 
 Evidence (2026-08-18): frontend formatting is now pinned to Prettier 3.9.6
-with `npm run format:check`; all source/config files pass. Frontend lint,
+with `npm run format:check`; all source/config files pass, including Windows
+checkout line endings through `endOfLine: auto`. Frontend lint,
 typecheck, Vitest 4.1.10 tests (11 files/17 tests), build, and
 `npm audit --audit-level=high` pass with zero reported vulnerabilities. The
 Vitest upgrade removed the previously reported critical/high Vite/esbuild
@@ -1381,33 +1382,52 @@ scanning is blocked until Phase I1 supplies production image definitions.
 
 ### Scenarios
 
-- [ ] single-event steady load;
-- [ ] batch-event steady load;
-- [ ] burst load;
-- [ ] queue saturation;
-- [ ] MongoDB slowdown;
-- [ ] search under ingestion;
-- [ ] analytics under ingestion;
-- [ ] live-tail fan-out;
-- [ ] alert evaluation under event spikes.
+- [x] single-event steady load;
+- [x] batch-event steady load;
+- [x] burst load;
+- [x] queue saturation;
+- [!] MongoDB slowdown;
+- [~] search under ingestion;
+- [~] analytics under ingestion;
+- [~] live-tail fan-out;
+- [~] alert evaluation under event spikes.
 
 ### Record for every run
 
-- [ ] hardware/container limits;
-- [ ] JVM options;
-- [ ] MongoDB configuration;
-- [ ] queue capacity;
-- [ ] worker count;
-- [ ] batch max size;
-- [ ] batch max wait;
-- [ ] dataset/event size;
-- [ ] duration;
-- [ ] command;
-- [ ] result.
+- [~] hardware/container limits;
+- [~] JVM options;
+- [~] MongoDB configuration;
+- [x] queue capacity;
+- [x] worker count;
+- [x] batch max size;
+- [x] batch max wait;
+- [x] dataset/event size;
+- [x] duration;
+- [x] command;
+- [x] result.
 
 ### Exit criteria
 
-- [ ] Load tests are repeatable through repository scripts.
+- [~] Load tests are repeatable through repository scripts.
+
+Evidence (2026-08-18): `ops/load/run-load-test.mjs` is a dependency-free
+Node.js 20+ runner with single, batch, burst, saturation, search, analytics,
+and concurrent query-under-ingestion scenarios. It records safe runtime
+configuration, event-size estimates, status codes, p50/p95/p99, accepted and
+rejected counts, and throughput; API keys/JWTs are never emitted. The local
+baseline completed single (40/40), batch (4 requests/40 events), burst (40/40),
+and saturation (500/500) with HTTP 202 and no rejection on a 16-vCPU Windows
+host, default queue 50,000, four workers, batch max size 500, and batch wait
+500 ms. The query probes completed 10 search and 10 analytics requests with
+HTTP 200. The runner and docs are committed only as scripts/docs; generated
+reports remain in ignored `load-test-results/`.
+
+The concurrent query-under-ingestion run could not be repeated after the local
+Docker engine stopped and `docker compose up -d mongodb` failed with
+`open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file
+specified`; MongoDB slowdown remains an external blocker. Live Tail and alert
+spike scenarios are explicit `not-run` until protocol/notification harnesses
+exist.
 
 ---
 
@@ -1415,34 +1435,48 @@ scanning is blocked until Phase I1 supplies production image definitions.
 
 ### Required measurements
 
-- [ ] ingestion p50;
-- [ ] ingestion p95;
-- [ ] ingestion p99;
-- [ ] accepted/sec;
-- [ ] rejected/sec;
-- [ ] maximum stable throughput;
-- [ ] queue depth over time;
-- [ ] worker throughput;
-- [ ] MongoDB persistence duration;
-- [ ] average batch size;
-- [ ] CPU;
-- [ ] heap;
-- [ ] GC;
-- [ ] search p95;
-- [ ] analytics p95;
+- [x] ingestion p50;
+- [x] ingestion p95;
+- [x] ingestion p99;
+- [x] accepted/sec;
+- [x] rejected/sec;
+- [~] maximum stable throughput;
+- [~] queue depth over time;
+- [~] worker throughput;
+- [~] MongoDB persistence duration;
+- [~] average batch size;
+- [~] CPU;
+- [~] heap;
+- [~] GC;
+- [x] search p95;
+- [x] analytics p95;
 - [ ] live-tail delivery delay;
 - [ ] live-tail dropped events.
 
 ### Compare
 
-- [ ] 1000 single requests vs equivalent batch ingestion;
-- [ ] batch sizes 100/500/1000 where practical;
+- [~] 1000 single requests vs equivalent batch ingestion;
+- [~] batch sizes 100/500/1000 where practical;
 - [ ] worker counts 2/4/8 where practical;
 - [ ] index alternatives where needed.
 
 ### Exit criteria
 
-- [ ] Claims such as `p95 <= 20 ms` are either demonstrated for a declared environment or clearly marked as unproven targets.
+- [x] Claims such as `p95 <= 20 ms` are either demonstrated for a declared environment or clearly marked as unproven targets.
+
+Evidence (2026-08-18 local baseline): on a 16-vCPU Windows host with Java
+21, MongoDB 7.0 in the local Compose container, default queue capacity 50,000,
+four workers, batch max size 500, and batch max wait 500 ms, the runner measured
+single-event p50/p95/p99 `76.474/118.675/138.267 ms` at `48.043` accepted
+events/sec; batch requests of ten events measured `99.288/99.817/99.817 ms` at
+`397.765` accepted events/sec; burst measured `118.964/185.457/218.353 ms` at
+`114.300` events/sec; and the bounded 500-request saturation run measured
+`108.787/159.886/181.195 ms` at `141.796` events/sec with zero rejected
+requests. Ten search requests measured p95 `122.545 ms`, and ten analytics
+requests measured p95 `140.298 ms`. These are declared local observations,
+not production SLO proof. Queue-depth-over-time, worker throughput, MongoDB
+write duration, CPU, heap, GC, and Live Tail delivery/drop metrics require
+Actuator/Prometheus capture during a longer production-like run.
 
 ---
 
@@ -1450,20 +1484,33 @@ scanning is blocked until Phase I1 supplies production image definitions.
 
 ### Tasks
 
-- [ ] estimate average stored event size;
-- [ ] estimate events/day;
-- [ ] estimate storage/day;
-- [ ] calculate active retention volume;
-- [ ] estimate index size;
+- [~] estimate average stored event size;
+- [~] estimate events/day;
+- [x] estimate storage/day;
+- [x] calculate active retention volume;
+- [~] estimate index size;
 - [ ] define MongoDB disk threshold alerts;
-- [ ] define queue-capacity rationale;
-- [ ] define worker/batch tuning guidance;
-- [ ] define expected concurrent Live Tail clients;
-- [ ] define alert volume expectations.
+- [x] define queue-capacity rationale;
+- [~] define worker/batch tuning guidance;
+- [~] define expected concurrent Live Tail clients;
+- [~] define alert volume expectations.
 
 ### Exit criteria
 
-- [ ] Production sizing is based on expected workload rather than defaults.
+- [~] Production sizing is based on expected workload rather than defaults.
+
+Evidence (2026-08-23): `ops/load/estimate-capacity.mjs` now requires declared
+events/day and average event bytes, then calculates raw/index/retained storage,
+replication-adjusted volume, queue buffer seconds, worker guidance, Live Tail
+client load, and alert volume. A documented example using 1,000,000 events/day,
+1,500 bytes/event, 30-day retention, 35% index overhead, and one replica
+calculated 1.397 GiB raw/day, 1.886 GiB logical/day, and 56.578 GiB active
+logical retention. The same example reports a 50,000-event queue as 4,320
+seconds at the declared average rate and 352.619 seconds at the measured
+141.796 events/sec baseline. These are explicit assumptions, not production
+facts; production event volume, sanitized event-size samples, MongoDB index
+stats, disk-alert thresholds, Live Tail concurrency, and alert volume still
+require owner/staging measurements.
 
 ---
 
