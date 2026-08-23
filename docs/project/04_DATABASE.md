@@ -77,8 +77,11 @@ organization role is `ORGANIZATION_ADMIN`, `PROJECT_OPERATOR`, or `VIEWER`.
 ```
 
 Only a hash of the random refresh token is stored. `refreshTokenHash` is unique,
-`userId` is indexed, and `expiresAt` has a TTL index. Revoked records remain
-until expiration to preserve replay rejection without retaining raw secrets.
+`userId` is indexed, and `expiresAt` has a named TTL index (`expiresAt`,
+`expireAfterSeconds: 0`). On startup, `MongoLegacyIndexMigration` removes an
+older same-name non-TTL index before Spring Data recreates the compatible TTL
+index. Revoked records remain until expiration to preserve replay rejection
+without retaining raw secrets.
 
 ---
 

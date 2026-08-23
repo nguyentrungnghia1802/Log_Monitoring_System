@@ -45,7 +45,11 @@ The first architectural goal is to make asynchronous behavior explicit while kee
 | Notification provider | Telegram/Slack/mock adapter | Outbound alert delivery |
 | Source applications | Any stack | Produce structured logs |
 
-V1 does not require a broker or cache.
+V1 does not require a broker or cache. The repository's production-like
+Compose topology keeps MongoDB on an internal network, exposes only the
+frontend edge binding, and expects an external HTTPS reverse proxy. Backend
+shutdown is coordinated through readiness refusal, bounded queue drain, and
+Spring's graceful lifecycle deadline.
 
 ---
 

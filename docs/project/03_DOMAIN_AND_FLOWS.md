@@ -1,5 +1,7 @@
 # Domain and Flows
 
+Last reviewed: 2026-08-23.
+
 ## 1. Domain model
 
 ```text
