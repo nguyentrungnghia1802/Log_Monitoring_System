@@ -83,13 +83,16 @@ For a production-like staging topology, use the secret-store-derived
 the frontend binds to loopback by default:
 
 ```bash
+pwsh -File ops/security/validate-production-env.ps1 -Path .env.production
 docker compose --env-file .env.production -f compose.production.yaml config
 docker compose --env-file .env.production -f compose.production.yaml up -d
 ```
 
-Replace the immutable image references and all placeholders before starting.
-HTTPS termination, backups, image scanning, and incident drills remain
-deployment-owner responsibilities documented in
+Replace the immutable image references and all placeholders before starting;
+the validator never prints secret values. Put the external Nginx edge from
+`ops/nginx/production-edge.conf.example` in front of the loopback port before
+accepting internet traffic. HTTPS termination, backups, image scanning, and
+incident drills remain deployment-owner responsibilities documented in
 `docs/project/08_DEPLOYMENT_AND_OPERATIONS.md`.
 
 ## Key endpoints

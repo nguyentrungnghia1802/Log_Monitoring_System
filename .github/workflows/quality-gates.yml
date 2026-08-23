@@ -108,3 +108,41 @@ jobs:
         uses: actions/dependency-review-action@v4
         with:
           fail-on-severity: high
+
+  containers:
+    name: Production container build and scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Validate production configuration contract
+        shell: pwsh
+        run: ./ops/security/validate-production-env.ps1 -Path .env.production.example -AllowPlaceholders
+
+      - name: Validate production Compose model
+        run: docker compose --env-file .env.production.example -f compose.production.yaml config --quiet
+
+      - name: Build backend image
+        run: docker build --file backend/Dockerfile --tag log-monitoring-backend:${{ github.sha }} .
+
+      - name: Build frontend image
+        run: docker build --file Dockerfile --tag log-monitoring-frontend:${{ github.sha }} frontend
+
+      - name: Scan backend image for fixable critical/high CVEs
+        uses: docker/scout-action@v1
+        with:
+          command: cves
+          image: log-monitoring-backend:${{ github.sha }}
+          only-severities: critical,high
+          only-fixed: true
+          exit-code: true
+
+      - name: Scan frontend image for fixable critical/high CVEs
+        uses: docker/scout-action@v1
+        with:
+          command: cves
+          image: log-monitoring-frontend:${{ github.sha }}
+          only-severities: critical,high
+          only-fixed: true
+          exit-code: true

@@ -1,0 +1,94 @@
+# External Nginx template for the public HTTPS boundary.
+#
+# Include this file from the `http {}` block of the external Nginx instance
+# after replacing the example domain and certificate paths. The application
+# Compose stack must remain bound to loopback (FRONTEND_BIND_ADDRESS=127.0.0.1)
+# so this edge is the only public entry point.
+
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    '' close;
+}
+
+limit_req_zone $binary_remote_addr zone=public_api_per_ip:10m rate=100r/s;
+limit_conn_zone $binary_remote_addr zone=public_websocket_per_ip:10m;
+
+server {
+    listen 80;
+    server_name monitoring.example.com;
+
+    # Use a managed certificate/DNS-01 flow or add an explicitly documented
+    # ACME challenge location before enabling this redirect.
+    return 308 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name monitoring.example.com;
+
+    ssl_certificate /etc/letsencrypt/live/monitoring.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/monitoring.example.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:TLS:10m;
+    ssl_session_timeout 10m;
+
+    client_max_body_size 1m;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+
+    # Never publish management metrics through the public application edge.
+    location ^~ /actuator/ {
+        return 404;
+    }
+
+    location = /health/readiness {
+        proxy_pass http://127.0.0.1:8088/health/readiness;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location /api/ {
+        limit_req zone=public_api_per_ip burst=200 nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:8088;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 60s;
+    }
+
+    location /ws-logs {
+        limit_conn public_websocket_per_ip 20;
+        proxy_pass http://127.0.0.1:8088/ws-logs;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:8088;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 60s;
+    }
+}

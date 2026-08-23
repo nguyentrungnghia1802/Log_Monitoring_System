@@ -30,3 +30,8 @@ auth:
 security:
   redaction:
     enabled: true
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
+
+livetail:
+  allowed-origin-patterns: ${LIVETAIL_ALLOWED_ORIGIN_PATTERNS}

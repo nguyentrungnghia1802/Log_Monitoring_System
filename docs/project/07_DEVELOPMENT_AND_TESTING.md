@@ -517,16 +517,17 @@ npm run build
 npm audit --audit-level=high
 ```
 
-The same gates run in `.github/workflows/quality-gates.yml`. Dependabot is
-configured for Gradle, npm, and GitHub Actions updates. Gitleaks and GitHub
-Dependency Review provide the repository-history and pull-request checks.
+The same gates run in `.github/workflows/quality-gates.yml`. The workflow also
+builds both production images and fails Docker Scout on fixable critical/high
+CVEs. Dependabot is configured for Gradle, npm, and GitHub Actions updates.
+Gitleaks and GitHub Dependency Review provide the repository-history and
+pull-request checks.
 
 Remaining production-hardening checks are intentionally explicit rather than
 silently treated as passed:
 
 - Java formatter adoption (Spotless or equivalent) beyond the current stable
   Checkstyle baseline;
-- container/image scanning after production image definitions exist;
 - license review and remote workflow runs on the hosting provider;
 - test coverage thresholds only for meaningful critical modules.
 

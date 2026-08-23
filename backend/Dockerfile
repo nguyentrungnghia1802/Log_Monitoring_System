@@ -13,7 +13,9 @@ COPY sdk ./sdk
 COPY examples ./examples
 
 WORKDIR /workspace/backend
-RUN ./gradlew bootJar --no-daemon --no-parallel \
+RUN sed -i 's/\r$//' ./gradlew \
+    && chmod +x ./gradlew \
+    && ./gradlew bootJar --no-daemon --no-parallel \
     && cp build/libs/log-monitoring-system-*-SNAPSHOT.jar /tmp/app.jar
 
 FROM eclipse-temurin:21-jre-jammy AS runtime
