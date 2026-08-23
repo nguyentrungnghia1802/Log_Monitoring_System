@@ -1,6 +1,6 @@
 # Roadmap and Decisions
 
-Last reviewed: 2026-08-18.
+Last reviewed: 2026-08-23.
 
 The B1 management-authentication and C1–C5 administration/operations slices are
 implemented and validated. The browser now restores an HttpOnly refresh-cookie
@@ -9,6 +9,13 @@ and supports logout. A guarded local-profile bootstrap creates the first admin
 without direct MongoDB edits. Alert operations now expose validated rule
 configuration, explainable occurrence detail, actor/time acknowledgement,
 sanitized delivery history, and audited idempotent retry.
+
+The current hardening baseline also includes production-like container builds
+and scans, edge/TLS configuration templates, release/rollback preflight,
+configuration/full Mongo backup and restore drills, an upgrade-safe auth-session
+TTL migration, and documented incident procedures. Owner-provisioned staging,
+browser E2E, real notification/LINE integrations, and the final V1 release gate
+remain external evidence items.
 
 ## 1. Delivery roadmap
 
