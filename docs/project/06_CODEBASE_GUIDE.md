@@ -2,7 +2,7 @@
 
 ## 1. Repository layout
 
-Recommended repository:
+Actual repository (V1 deployables plus operational tooling):
 
 ```text
 .
@@ -18,10 +18,14 @@ Recommended repository:
 |-- docs/
 |   \-- project/
 |
-|-- docker/
-|-- scripts/
+|-- config/checkstyle/
+|-- ops/                 # load, monitoring, nginx, backup, release, security
+|-- sdk/
+|-- examples/
 |-- compose.yaml
+|-- compose.production.yaml
 |-- README.md
+|-- docs/
 \-- AGENTS.md
 ```
 

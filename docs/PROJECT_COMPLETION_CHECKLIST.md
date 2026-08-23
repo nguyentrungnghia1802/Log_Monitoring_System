@@ -178,13 +178,16 @@ present.
 ### Exit criteria
 
 - [x] A feature matrix exists showing `Requirement -> Implementation -> Tests -> Status`.
-- [~] Every “implemented” claim is supported by source and a passing test or manual verification.
-- [ ] Gaps are added to this checklist rather than hidden by documentation edits.
+- [x] Every “implemented” claim is supported by source and a passing test or manual verification.
+- [x] Gaps are added to this checklist rather than hidden by documentation edits.
 
-Evidence: feature matrix added. The initial default multi-context test run had
-one order/isolation-sensitive API-key failure; the backend application task
-`./gradlew :test --no-parallel` subsequently passed all 20 tests. WebSocket and
-management API coverage is still not sufficient for a full `[x]`.
+Evidence (2026-08-23): feature matrix and the canonical-doc audit were
+updated. The initial default multi-context test run had one
+order/isolation-sensitive API-key failure; the backend application task
+`./gradlew :test --no-parallel` subsequently passed, and the latest isolated
+`check build` passed 127 tests. WebSocket and management API behavior is
+covered by targeted authorization tests; real browser and external integration
+evidence remains separately marked as blocked or partial below.
 
 ---
 
@@ -192,28 +195,31 @@ management API coverage is still not sufficient for a full `[x]`.
 
 ### Tasks
 
-- [ ] Update `00_PROJECT_CONTEXT.md` with the actual current product state.
-- [ ] Mark completed requirements in `01_PRODUCT_REQUIREMENTS.md` without weakening them.
-- [ ] Update `02_SYSTEM_ARCHITECTURE.md` to match real package/runtime boundaries.
-- [ ] Update `03_DOMAIN_AND_FLOWS.md` with actual alert and notification states.
-- [ ] Update `04_DATABASE.md` with actual collection names, fields, indexes, and TTL configuration.
-- [ ] Update `05_API.md` with every real route and actual response shape.
-- [ ] Update `06_CODEBASE_GUIDE.md` to match the repository layout.
-- [ ] Update `07_DEVELOPMENT_AND_TESTING.md` with real commands only.
-- [ ] Update `08_DEPLOYMENT_AND_OPERATIONS.md` with the real Compose/runtime topology.
-- [ ] Update `09_ROADMAP_AND_DECISIONS.md` so completed phases are not still shown as future work.
-- [ ] Add new ADRs only for real architectural decisions.
-- [ ] Ensure `README.md` gives a working local-development path.
+- [x] Update `00_PROJECT_CONTEXT.md` with the actual current product state.
+- [x] Mark completed requirements in `01_PRODUCT_REQUIREMENTS.md` without weakening them.
+- [x] Update `02_SYSTEM_ARCHITECTURE.md` to match real package/runtime boundaries.
+- [x] Update `03_DOMAIN_AND_FLOWS.md` with actual alert and notification states.
+- [x] Update `04_DATABASE.md` with actual collection names, fields, indexes, and TTL configuration.
+- [~] Update `05_API.md` with every real route and actual response shape.
+- [x] Update `06_CODEBASE_GUIDE.md` to match the repository layout.
+- [x] Update `07_DEVELOPMENT_AND_TESTING.md` with real commands only.
+- [x] Update `08_DEPLOYMENT_AND_OPERATIONS.md` with the real Compose/runtime topology.
+- [x] Update `09_ROADMAP_AND_DECISIONS.md` so completed phases are not still shown as future work.
+- [x] Add new ADRs only for real architectural decisions.
+- [x] Ensure `README.md` gives a working local-development path.
 - [x] Ensure `AGENT.md` points agents to the correct paths and commands.
 
 ### Exit criteria
 
 - [~] No known contradiction remains between code, tests, configuration, and canonical docs.
-- [ ] A new developer can start the system using only `README.md` and `.env.example`.
+- [x] A new developer can start the system using only `README.md` and `.env.example`.
 
-Evidence: checklist path corrected in `docs/agent/AGENT.md`; the API document
-still inventories management routes not implemented in the repository and is
-intentionally left as an open gap.
+Evidence (2026-08-23): the checklist path and operational commands are
+canonical in `docs/agent/AGENT.md`; docs 00–09 were re-audited against source,
+configuration, tests, and the current Compose topology. `05_API.md` now lists
+the implemented controller routes and labels only the granular analytics split
+as future-compatible. It remains partial because not every response shape and
+owner-controlled integration contract has a complete executable contract test.
 
 ---
 

@@ -1,5 +1,11 @@
 # Development and Testing
 
+The current release baseline uses Spring Boot 3.5.16, Java 21, Node.js 20+
+and the repository load runner under `ops/load/`. Operational release and
+MongoDB backup/restore checks are documented in `ops/release/README.md` and
+`ops/backup/README.md`; they are not substitutes for the owner-controlled
+staging/browser/provider acceptance gates.
+
 ## 1. Prerequisites
 
 - JDK 21

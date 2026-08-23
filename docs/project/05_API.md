@@ -11,11 +11,13 @@
 - Stable machine-readable error codes.
 - Tenant/project scope is derived from authenticated identity.
 
-Current implementation note (2026-08-02): management routes are being delivered
-incrementally. Logs, analytics, alert rules, alert occurrences, API-key lifecycle,
-the current-organization/user-management route family, and project management
-now have controllers and tests. The API-key management UI is available at
-`/api-keys`; retention editing is integrated into the project administration UI.
+Current implementation note (2026-08-23): the route inventory below reflects
+the implemented controllers and tests. Logs, analytics, alert rules, alert
+occurrences, API-key lifecycle, the current-organization/user-management route
+family, project management, and the platform health dashboard are available.
+The API-key management UI is available at `/api-keys`; retention editing is
+integrated into the project administration UI. Granular analytics paths called
+out later in this document remain intentionally future-compatible placeholders.
 
 ---
 
@@ -128,6 +130,7 @@ the project-level denial itself is `403`.
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/api/v1/organizations/current` | Current organization summary |
+| PATCH | `/api/v1/organizations/current` | Update organization settings |
 | GET | `/api/v1/organizations/current/users` | List memberships/users |
 | POST | `/api/v1/organizations/current/users` | Invite/create management user |
 | PATCH | `/api/v1/organizations/current/users/:userId` | Change role/status |
@@ -546,8 +549,9 @@ Optional custom operational endpoint:
 GET /api/v1/system/ingestion-status
 ```
 
-Authenticated management user only in the current implementation; role-specific
-operator/admin enforcement remains planned. May show:
+Authenticated management user only in the current implementation; the
+health-dashboard endpoint additionally requires an active organization admin.
+The ingestion-status response may show:
 
 ```json
 {

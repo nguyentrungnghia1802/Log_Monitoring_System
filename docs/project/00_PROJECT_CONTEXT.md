@@ -1,6 +1,6 @@
 # Project Context
 
-Last reviewed: 2026-07-30.
+Last reviewed: 2026-08-23.
 
 ## 1. Project
 
@@ -72,7 +72,7 @@ The platform centralizes structured logs and provides one place to answer:
 ## 5. Initial technical baseline
 
 - Java 21
-- Spring Boot 3.x
+- Spring Boot 3.5.16
 - Spring Security
 - REST API
 - Spring WebSocket with STOMP for live-tail
@@ -83,7 +83,13 @@ The platform centralizes structured logs and provides one place to answer:
 - Recharts or Chart.js
 - Docker / Docker Compose
 - JUnit 5, Testcontainers, Spring Boot Test
-- k6 or Gatling for load testing
+- dependency-free Node.js 20+ load runner under `ops/load/` (k6/Gatling are not required for V1)
+
+The current implementation also includes production-like Compose hardening,
+an external Nginx edge template, release/rollback preflight, MongoDB
+backup/restore drills, and incident runbooks. HTTPS certificates, protected
+secret delivery, real notification/source integrations, and browser E2E remain
+deployment-owner evidence rather than repository-local defaults.
 
 ### V1 architecture position
 

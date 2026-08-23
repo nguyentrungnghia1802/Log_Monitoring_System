@@ -339,6 +339,27 @@ benchmark of unique-index/write-cost and an explicit replacement ADR.
 
 ---
 
+# ADR-015: Migrate the auth-session TTL index before entity index creation
+
+**Status:** Accepted
+
+**Context:** Existing databases created before session expiry was enabled can
+contain a non-TTL index named `expiresAt`. MongoDB rejects recreating that same
+index with `expireAfterSeconds: 0`, which can prevent a new backend from
+starting during an otherwise compatible deployment.
+
+**Decision:** Register `MongoLegacyIndexMigration` as an application-context
+initializer. When the configured Mongo URI names a database, it drops only the
+legacy non-TTL `auth_sessions.expiresAt` index before Spring Data creates the
+annotated TTL index. A correctly configured TTL index is left unchanged.
+
+**Consequences:** Existing V1 databases can upgrade without a manual pre-start
+command, and session expiry is enforced consistently. The migration is narrow,
+does not drop collections or data, and must remain covered by startup/index
+integration evidence in future dependency upgrades.
+
+---
+
 ## 4. Future research questions
 
 - Kafka vs RabbitMQ for the first durable-ingestion step?
