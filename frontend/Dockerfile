@@ -8,7 +8,7 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM nginx:1.27-alpine AS runtime
+FROM nginx:1.31.4-alpine3.24-slim@sha256:1870de6d59aafee152589b64404556d2535922cdd998e6dac1c4888c938ed8f9 AS runtime
 
 RUN apk add --no-cache wget \
     && mkdir -p /var/cache/nginx/client_temp /var/cache/nginx/proxy_temp \

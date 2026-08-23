@@ -1541,7 +1541,7 @@ require owner/staging measurements.
 Evidence (2026-08-23): `backend/Dockerfile` builds the Java 21 multi-module
 boot jar and runs it as UID/GID 10001 with container-aware JVM percentages and
 a liveness healthcheck. `frontend/Dockerfile` builds with `npm ci`, serves the
-SPA through non-root Nginx on port 8080, and has a healthcheck; its config
+SPA through non-root Nginx 1.31.4 Alpine 3.24 on port 8080, and has a healthcheck; its config
 proxies API and WebSocket traffic without exposing Actuator. Root/backend/
 frontend Docker ignore files exclude build output, dependencies, logs, and
 environment files. `compose.production.yaml` requires image references,
@@ -1549,13 +1549,17 @@ secrets, Mongo authentication, internal-only Mongo networking, a persistent
 volume, read-only filesystems, tmpfs, dropped capabilities, no-new-privileges,
 and CPU/memory limits. The Live Tail default now follows the same-origin
 `ws:`/`wss:` edge URL, so the production proxy is usable without a hardcoded
-port.
+port. The backend and frontend images built successfully locally on
+2026-08-23; the Gradle wrapper CRLF normalization is handled inside the backend
+build stage. Docker Scout reports zero fixable critical/high CVEs in both
+latest local images after upgrading Spring Boot to 3.5.16 and pinning the
+Nginx base digest. `nginx -t` passes for the application image when the Compose
+`backend` DNS name is supplied.
 
-The Compose config and images were not started in this environment because
-Docker Desktop became unavailable: `docker compose up -d mongodb` failed with
-`open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file
-specified`. Therefore Compose startup, Docker build, runtime healthchecks,
-immutable registry tags, and image scanning remain pending external validation.
+Compose config validation passes. A full production startup/healthcheck against
+protected secret-store values, immutable registry publishing, and target-host
+runtime validation remain pending deployment evidence; the committed examples
+must not be used as production secrets.
 
 ---
 
@@ -1563,26 +1567,32 @@ immutable registry tags, and image scanning remain pending external validation.
 
 ### Tasks
 
-- [ ] configure domain;
-- [ ] terminate HTTPS;
-- [ ] redirect or reject insecure HTTP;
+- [~] configure domain;
+- [~] terminate HTTPS;
+- [~] redirect or reject insecure HTTP;
 - [~] proxy frontend/API/WebSocket correctly;
-- [ ] validate WebSocket upgrade headers;
-- [ ] configure CORS for the intended origin;
-- [~] configure security headers;
+- [~] validate WebSocket upgrade headers;
+- [x] configure CORS for the intended origin;
+- [x] configure security headers;
 - [~] protect Actuator/Prometheus;
-- [ ] rate-limit at application and/or edge;
-- [ ] restrict MongoDB network access.
+- [x] rate-limit at application and/or edge;
+- [x] restrict MongoDB network access.
 
 ### Exit criteria
 
 - [ ] The deployed platform is accessed through HTTPS and MongoDB is not publicly reachable.
 
-Evidence (2026-08-23, configuration only): the production Nginx image proxies
-`/api/` and upgrades `/ws-logs`, emits baseline security headers, and returns
-404 for `/actuator/`; the production Spring profile exposes only health/info.
-TLS termination, domain/CORS policy, external edge validation, and runtime
-WebSocket upgrade checks remain pending staging infrastructure.
+Evidence (2026-08-23, configuration only): `frontend/nginx.conf` proxies
+`/api/`, `/health/readiness`, and the `/ws-logs` upgrade, applies API/IP and
+WebSocket connection limits, emits baseline security headers, and returns 404
+for `/actuator/`. `ops/nginx/production-edge.conf.example` adds the external
+HTTP-to-HTTPS redirect, TLS 1.2/1.3 template, public-edge limits, and explicit
+WebSocket forwarding. The production Spring profile requires explicit
+`CORS_ALLOWED_ORIGINS` and `LIVETAIL_ALLOWED_ORIGIN_PATTERNS`; an empty
+production CORS list remains same-origin only. MongoDB remains on Compose's
+internal network without a host port. Certificate/domain provisioning,
+`nginx -t` on the target host, external CORS, and runtime WebSocket checks
+remain pending staging infrastructure.
 
 ---
 
@@ -1590,19 +1600,30 @@ WebSocket upgrade checks remain pending staging infrastructure.
 
 ### Tasks
 
-- [ ] complete `.env.example`;
-- [ ] separate local/staging/production values;
-- [ ] use secret manager or protected server environment;
+- [x] complete `.env.example`;
+- [x] separate local/staging/production values;
+- [~] use secret manager or protected server environment;
 - [ ] rotate any previously exposed credentials;
-- [ ] document API-key rotation;
-- [ ] document JWT rotation impact;
-- [ ] document Telegram/Slack credential rotation;
-- [ ] prevent frontend `VITE_*` secrets;
-- [ ] add CI secret scanning.
+- [x] document API-key rotation;
+- [x] document JWT rotation impact;
+- [x] document Telegram/Slack credential rotation;
+- [x] prevent frontend `VITE_*` secrets;
+- [x] add CI secret scanning.
 
 ### Exit criteria
 
-- [ ] No production secret is stored in Git or frontend bundles.
+- [~] No production secret is stored in Git or frontend bundles.
+
+Evidence (2026-08-23, static/configuration): `.env.staging.example` and
+`.env.production.example` contain placeholders only; the production validator
+rejects placeholders, mutable image tags, local MongoDB targets, insecure
+cookies, wildcard/non-HTTPS origins, production mock notifications, and
+secret-like `VITE_*` variables. The root Docker ignore no longer sends the
+production environment example into the backend build context. The existing
+`quality-gates.yml` secret-scan job uses Gitleaks, and its container job checks
+the Compose model plus the committed production configuration contract.
+Actual protected secret-store delivery, credential rotation, image/bundle
+inspection, and a clean production validation remain deployment evidence items.
 
 ---
 
@@ -1610,22 +1631,28 @@ WebSocket upgrade checks remain pending staging infrastructure.
 
 ### Required gates
 
-- [ ] backend formatting/static checks;
-- [ ] backend unit/integration tests;
-- [ ] frontend lint;
-- [ ] frontend typecheck;
-- [ ] frontend tests;
-- [ ] frontend build;
-- [ ] E2E critical flow;
-- [ ] dependency audit;
-- [ ] secret scan;
-- [ ] container build;
-- [ ] container scan;
-- [ ] documentation/contract checks where practical.
+- [x] backend formatting/static checks;
+- [x] backend unit/integration tests;
+- [x] frontend lint;
+- [x] frontend typecheck;
+- [x] frontend tests;
+- [x] frontend build;
+- [!] E2E critical flow;
+- [~] dependency audit;
+- [x] secret scan;
+- [x] container build;
+- [x] container scan;
+- [~] documentation/contract checks where practical.
 
 ### Exit criteria
 
-- [ ] A failing critical test or security check prevents release.
+- [~] A failing critical test or security check prevents release.
+
+Evidence (2026-08-23): the quality workflow runs backend/frontend gates,
+Gitleaks, dependency review/npm audit, and now builds/scans both production
+images with Docker Scout critical/high fail-fast checks. Local backend and
+frontend gates pass; browser E2E remains blocked by the approved in-app browser
+runtime and is not silently treated as passed.
 
 ---
 

@@ -41,8 +41,9 @@ staging validation. It builds the multi-module backend from the repository root,
 builds the frontend as static assets served by a non-root Nginx image, keeps
 MongoDB on an internal network without a host port, and exposes only the
 frontend binding (by default `127.0.0.1:8088`). The frontend proxies `/api/` and
-the `/ws-logs` WebSocket upgrade to the backend; Actuator paths are not proxied
-through that edge container.
+the `/ws-logs` WebSocket upgrade to the backend. It exposes the public
+`/health/readiness` proxy while keeping `/actuator/` unavailable through the
+application edge.
 
 Prepare a secret-store-derived environment file from
 `.env.production.example`, replace every placeholder, and use immutable image
@@ -60,9 +61,20 @@ mounts, `no-new-privileges`, dropped Linux capabilities, health checks, JVM
 container-aware memory percentages, CPU/memory limits, Mongo authentication,
 and a persistent named MongoDB volume. Secrets are required through
 environment interpolation and are not copied into either image. This is not a
-complete production release: HTTPS termination, an external reverse proxy,
-image signing/scanning, backup/restore, and owner-approved secret delivery are
-tracked in later Phase I items.
+complete production release: external HTTPS termination, image
+signing/scanning, backup/restore, and owner-approved secret delivery are still
+deployment evidence items.
+
+### External HTTPS edge
+
+`ops/nginx/production-edge.conf.example` is the public reverse-proxy template.
+It redirects HTTP to HTTPS, limits API/WebSocket traffic, forwards the
+WebSocket upgrade headers, applies baseline security headers, and returns 404
+for public Actuator paths. Replace its domain and certificate paths, run
+`nginx -t`, reload Nginx, and then verify `/health/readiness` and the WebSocket
+upgrade from staging. The certificate and private key stay outside Git. The
+private metrics allowlist in `ops/nginx/actuator-metrics.conf` is not a public
+edge location.
 
 ---
 
@@ -100,6 +112,49 @@ SEARCH_MAX_PAGE_SIZE
 ```
 
 API keys issued to monitored applications are application credentials and must be managed like secrets.
+
+### Environment validation and secret handling
+
+`.env.example`, `.env.staging.example`, and `.env.production.example` describe
+separate environments; they contain placeholders only. Production values must
+come from a protected deployment environment or secret manager. Before Compose
+startup, run:
+
+```powershell
+pwsh -File ops/security/validate-production-env.ps1 -Path .env.production
+```
+
+The validator checks required variables, immutable image tags/digests, a
+non-local MongoDB target, secure refresh cookies, disabled local bootstrap,
+explicit HTTPS CORS/WebSocket origins, notification credentials, and the
+absence of secret-like `VITE_*` variables. `-AllowPlaceholders` is intended
+only for checking the committed example file; it is not a production bypass.
+It reports variable names and validation errors, never values.
+
+The production profile uses same-origin browser calls by default. If the UI is
+served from a separate HTTPS origin, set both `CORS_ALLOWED_ORIGINS` and
+`LIVETAIL_ALLOWED_ORIGIN_PATTERNS` to the exact comma-separated origins. Do not
+use `*` with credentials. The frontend production build uses relative `/api`
+and same-origin `wss://` routing, so no secret belongs in `VITE_*` variables.
+
+### Credential rotation
+
+- API keys: create a replacement through the project API-key management UI or
+  `POST /api/v1/projects/:projectId/api-keys/:keyId/rotate`, deploy the new key
+  to the source application, verify ingestion, then revoke the old key and
+  confirm it returns `401`.
+- JWT: generate a new random secret in the protected secret store, deploy it
+  during a planned session boundary, and expect existing access and refresh
+  sessions to require re-authentication. Never commit or log either secret.
+- Telegram: create a replacement bot token through the provider, update
+  `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in the protected environment,
+  restart, send a test alert, then revoke the old token with the provider.
+  Provider rotation is an operational step and must be recorded without the
+  token value.
+- Slack (if a Slack adapter is enabled in the deployment): create a replacement
+  signing secret/webhook in the provider, update the protected environment,
+  send a test alert, then revoke the old webhook. Do not add Slack credentials
+  to the frontend or to a committed environment file.
 
 ### Ingestion privacy operations
 

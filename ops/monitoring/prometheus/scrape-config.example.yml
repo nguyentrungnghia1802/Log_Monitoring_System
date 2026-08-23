@@ -10,7 +10,7 @@ scrape_configs:
     metrics_path: /actuator/prometheus
     static_configs:
       - targets:
-          - log-monitoring-backend:8080
+          - backend:8080
     # The reverse proxy must allow this scraper address and deny public access.
 
   - job_name: log-monitoring-readiness
@@ -19,7 +19,7 @@ scrape_configs:
       module: [http_2xx]
     static_configs:
       - targets:
-          - https://monitoring.example.com/actuator/health/readiness
+          - https://monitoring.example.com/health/readiness
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
