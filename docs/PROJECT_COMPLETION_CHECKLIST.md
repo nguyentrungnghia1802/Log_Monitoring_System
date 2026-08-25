@@ -1398,11 +1398,12 @@ tool-backed result. Dependabot automation is intentionally disabled; the
 direct-push quality workflow retains Gitleaks, npm audit, OSV,
 and container scanning. The local
 production backend and frontend images built from the release branch and Docker
-Scout reported `0C/0H` fixable findings for both; the CI container job now
-enforces the same critical/high fail-fast contract. The current hardening image
-tags `v0.1.0-b2-hardening` also built successfully, passed Nginx configuration
-validation, production Compose config validation, and Docker Scout `0C/0H`
-checks for backend (271 packages) and frontend (29 packages).
+Scout reported `0C/0H` fixable findings for both; the CI container job uses
+Trivy with the same critical/high fixable fail-fast contract. The current
+hardening image tags `v0.1.0-b2-hardening` also built successfully, passed
+Nginx configuration validation, production Compose config validation, and
+Docker Scout `0C/0H` checks for backend (271 packages) and frontend (29
+packages).
 
 ---
 
@@ -1725,8 +1726,8 @@ inspection, and a clean production validation remain deployment evidence items.
 - [~] A failing critical test or security check prevents release.
 
 Evidence (2026-08-23): the quality workflow runs backend/frontend gates,
-Gitleaks/npm audit and now builds/scans both production images with Docker
-Scout critical/high fail-fast checks on pushed branches. Local backend and
+Gitleaks/npm audit and now builds/scans both production images with Trivy
+critical/high fixable fail-fast checks on pushed branches. Local backend and
 frontend gates pass; browser E2E remains blocked by the approved in-app browser
 runtime and is not silently treated as passed.
 
@@ -1763,7 +1764,7 @@ Because the default queue is process memory:
 Evidence (2026-08-23): `ops/release/verify-release.ps1` validates a clean
 `main` checkout, reviewed commit, SemVer-prefixed immutable image tags, and
 optional registry digests without printing secrets. `ops/release/README.md`
-defines build/Scout scan, staging smoke, owner approval, production drain,
+defines build/image scan, staging smoke, owner approval, production drain,
 readiness checks, and rollback using previous immutable images. `CHANGELOG.md`
 records the unreleased hardening work. `compose.production.yaml` now passes
 explicit shutdown deadlines and has stop grace periods longer than the bounded

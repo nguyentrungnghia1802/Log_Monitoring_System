@@ -526,8 +526,8 @@ npm audit --audit-level=high
 The same gates run on every pushed branch in
 `.github/workflows/quality-gates.yml`; the direct delivery workflow then
 merges the validated feature branch into `main` with `--no-ff`. The workflow
-also builds both production images and fails Docker Scout on fixable
-critical/high CVEs. Dependabot automation is disabled; dependency updates are
+also builds both production images and fails Trivy on fixable critical/high
+CVEs. Dependabot automation is disabled; dependency updates are
 reviewed and delivered through the same direct branch workflow. Gitleaks
 provides the repository-history scan, while the local npm
 and OSV checks cover the dependency manifests that those tools support.

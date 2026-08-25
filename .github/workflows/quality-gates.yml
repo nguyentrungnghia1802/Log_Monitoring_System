@@ -117,19 +117,21 @@ jobs:
         run: docker build --file frontend/Dockerfile --tag log-monitoring-frontend:${{ github.sha }} frontend
 
       - name: Scan backend image for fixable critical/high CVEs
-        uses: docker/scout-action@v1
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
-          command: cves
-          image: log-monitoring-backend:${{ github.sha }}
-          only-severities: critical,high
-          only-fixed: true
-          exit-code: true
+          image-ref: log-monitoring-backend:${{ github.sha }}
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
 
       - name: Scan frontend image for fixable critical/high CVEs
-        uses: docker/scout-action@v1
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
-          command: cves
-          image: log-monitoring-frontend:${{ github.sha }}
-          only-severities: critical,high
-          only-fixed: true
-          exit-code: true
+          image-ref: log-monitoring-frontend:${{ github.sha }}
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
