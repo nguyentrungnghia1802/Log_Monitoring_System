@@ -236,6 +236,16 @@ Always define:
 - Mongo connection pool;
 - WebSocket connection/session limits.
 
+For local tuning, change one control at a time and capture ingestion p95/p99,
+accepted/rejected rates, queue depth, persistence duration, and CPU/heap/GC.
+The 2026-08-25 H2 sweep used the repository runner with 16 concurrent
+saturation producers and the default per-key token bucket. Worker counts
+2/4/8 produced p95 `153.232/131.844/133.169 ms` and accepted throughput
+`105.070/105.351/105.359 events/sec`; this small, rate-limited sample does
+not justify increasing the default of four workers. Tune the API-key rate
+limit and verify Mongo/queue telemetry before selecting a different worker or
+batch size for a deployment.
+
 A bounded queue is useful only if total memory per event is also controlled.
 
 ---

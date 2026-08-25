@@ -1547,7 +1547,7 @@ Actuator/Prometheus capture during a longer production-like run.
 - [~] estimate index size;
 - [x] define MongoDB disk threshold alerts;
 - [x] define queue-capacity rationale;
-- [~] define worker/batch tuning guidance;
+- [x] define worker/batch tuning guidance;
 - [~] define expected concurrent Live Tail clients;
 - [~] define alert volume expectations.
 
@@ -1570,6 +1570,11 @@ matcher to the actual MongoDB data volume. These are explicit assumptions, not
 production facts; event volume, sanitized event-size samples, MongoDB index
 stats, Live Tail concurrency, and alert volume still require owner/staging
 measurements.
+
+The worker/batch tuning guidance is grounded by the 2026-08-25 local 2/4/8-
+worker sweep documented in `08_DEPLOYMENT_AND_OPERATIONS.md`; it keeps four
+workers as the default until rate-limit and MongoDB telemetry justify a change.
+This is operational guidance, not a production sizing approval.
 
 ---
 
