@@ -6,11 +6,10 @@ import com.example.logmonitor.ingestion.domain.LogEvent;
 import com.example.logmonitor.ingestion.infrastructure.IngestionQueue;
 import com.example.logmonitor.lifecycle.GracefulShutdownCoordinator;
 import com.example.logmonitor.project.domain.RetentionPolicyResolver;
-import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.stereotype.Service;
 
 @Service
 public class IngestionService {
@@ -22,12 +21,11 @@ public class IngestionService {
     private final IngestionMetrics ingestionMetrics;
 
     public IngestionService(
-        IngestionQueue ingestionQueue,
-        RetentionPolicyResolver retentionPolicyResolver,
-        IngestionPayloadSanitizer payloadSanitizer,
-        GracefulShutdownCoordinator shutdownCoordinator,
-        IngestionMetrics ingestionMetrics
-    ) {
+            IngestionQueue ingestionQueue,
+            RetentionPolicyResolver retentionPolicyResolver,
+            IngestionPayloadSanitizer payloadSanitizer,
+            GracefulShutdownCoordinator shutdownCoordinator,
+            IngestionMetrics ingestionMetrics) {
         this.ingestionQueue = ingestionQueue;
         this.retentionPolicyResolver = retentionPolicyResolver;
         this.payloadSanitizer = payloadSanitizer;
@@ -39,15 +37,25 @@ public class IngestionService {
         ingestionMetrics.recordReceived();
         String requestId = UUID.randomUUID().toString();
         if (!shutdownCoordinator.isAcceptingTraffic()) {
-            return rejected(requestId, "INGESTION_SHUTTING_DOWN", "Ingestion is stopping for graceful shutdown");
+            return rejected(
+                    requestId,
+                    "INGESTION_SHUTTING_DOWN",
+                    "Ingestion is stopping for graceful shutdown");
         }
         request = payloadSanitizer.sanitize(request);
         String projectId = "demo-project";
         String organizationId = "demo-org";
         String apiKeyId = "demo-key";
 
-        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof com.example.logmonitor.auth.config.ApiKeyAuthenticationFilter.ApiKeyPrincipal keyPrincipal) {
+        org.springframework.security.core.Authentication auth =
+                org.springframework.security.core.context.SecurityContextHolder.getContext()
+                        .getAuthentication();
+        if (auth != null
+                && auth.getPrincipal()
+                        instanceof
+                        com.example.logmonitor.auth.config.ApiKeyAuthenticationFilter
+                                        .ApiKeyPrincipal
+                                keyPrincipal) {
             projectId = keyPrincipal.projectId();
             apiKeyId = keyPrincipal.apiKeyId();
             if (keyPrincipal.organizationId() != null && !keyPrincipal.organizationId().isBlank()) {
@@ -55,13 +63,18 @@ public class IngestionService {
             }
         }
 
-        long retentionSeconds = retentionPolicyResolver.resolveRetentionSeconds(projectId, request.level());
-        LogEvent event = LogEvent.of(request, organizationId, projectId, apiKeyId, retentionSeconds);
+        long retentionSeconds =
+                retentionPolicyResolver.resolveRetentionSeconds(projectId, request.level());
+        LogEvent event =
+                LogEvent.of(request, organizationId, projectId, apiKeyId, retentionSeconds);
         boolean accepted;
         boolean shuttingDown;
         synchronized (shutdownCoordinator) {
             if (!shutdownCoordinator.isAcceptingTraffic()) {
-                return rejected(requestId, "INGESTION_SHUTTING_DOWN", "Ingestion is stopping for graceful shutdown");
+                return rejected(
+                        requestId,
+                        "INGESTION_SHUTTING_DOWN",
+                        "Ingestion is stopping for graceful shutdown");
             }
             accepted = ingestionQueue.offer(event);
             shuttingDown = !shutdownCoordinator.isAcceptingTraffic();
@@ -69,8 +82,14 @@ public class IngestionService {
 
         if (!accepted) {
             return !shuttingDown
-                ? rejected(requestId, "INGESTION_BACKPRESSURE", "Ingestion capacity is temporarily unavailable")
-                : rejected(requestId, "INGESTION_SHUTTING_DOWN", "Ingestion is stopping for graceful shutdown");
+                    ? rejected(
+                            requestId,
+                            "INGESTION_BACKPRESSURE",
+                            "Ingestion capacity is temporarily unavailable")
+                    : rejected(
+                            requestId,
+                            "INGESTION_SHUTTING_DOWN",
+                            "Ingestion is stopping for graceful shutdown");
         }
 
         return new AdmissionResult(true, 1, requestId, "memory_queue", "Accepted");
@@ -80,7 +99,10 @@ public class IngestionService {
         ingestionMetrics.recordReceived();
         String requestId = UUID.randomUUID().toString();
         if (!shutdownCoordinator.isAcceptingTraffic()) {
-            return rejected(requestId, "INGESTION_SHUTTING_DOWN", "Ingestion is stopping for graceful shutdown");
+            return rejected(
+                    requestId,
+                    "INGESTION_SHUTTING_DOWN",
+                    "Ingestion is stopping for graceful shutdown");
         }
         request = payloadSanitizer.sanitize(request);
         List<LogEvent> events = new ArrayList<>();
@@ -88,8 +110,15 @@ public class IngestionService {
         String organizationId = "demo-org";
         String apiKeyId = "demo-key";
 
-        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof com.example.logmonitor.auth.config.ApiKeyAuthenticationFilter.ApiKeyPrincipal keyPrincipal) {
+        org.springframework.security.core.Authentication auth =
+                org.springframework.security.core.context.SecurityContextHolder.getContext()
+                        .getAuthentication();
+        if (auth != null
+                && auth.getPrincipal()
+                        instanceof
+                        com.example.logmonitor.auth.config.ApiKeyAuthenticationFilter
+                                        .ApiKeyPrincipal
+                                keyPrincipal) {
             projectId = keyPrincipal.projectId();
             apiKeyId = keyPrincipal.apiKeyId();
             if (keyPrincipal.organizationId() != null && !keyPrincipal.organizationId().isBlank()) {
@@ -98,7 +127,8 @@ public class IngestionService {
         }
 
         for (IngestionRequest item : request.events()) {
-            long retentionSeconds = retentionPolicyResolver.resolveRetentionSeconds(projectId, item.level());
+            long retentionSeconds =
+                    retentionPolicyResolver.resolveRetentionSeconds(projectId, item.level());
             events.add(LogEvent.of(item, organizationId, projectId, apiKeyId, retentionSeconds));
         }
 
@@ -106,15 +136,24 @@ public class IngestionService {
         boolean shuttingDown;
         synchronized (shutdownCoordinator) {
             if (!shutdownCoordinator.isAcceptingTraffic()) {
-                return rejected(requestId, "INGESTION_SHUTTING_DOWN", "Ingestion is stopping for graceful shutdown");
+                return rejected(
+                        requestId,
+                        "INGESTION_SHUTTING_DOWN",
+                        "Ingestion is stopping for graceful shutdown");
             }
             accepted = ingestionQueue.offerAll(events);
             shuttingDown = !shutdownCoordinator.isAcceptingTraffic();
         }
         if (!accepted) {
             return !shuttingDown
-                ? rejected(requestId, "INGESTION_BACKPRESSURE", "Ingestion capacity is temporarily unavailable")
-                : rejected(requestId, "INGESTION_SHUTTING_DOWN", "Ingestion is stopping for graceful shutdown");
+                    ? rejected(
+                            requestId,
+                            "INGESTION_BACKPRESSURE",
+                            "Ingestion capacity is temporarily unavailable")
+                    : rejected(
+                            requestId,
+                            "INGESTION_SHUTTING_DOWN",
+                            "Ingestion is stopping for graceful shutdown");
         }
 
         return new AdmissionResult(true, events.size(), requestId, "memory_queue", "Accepted");
@@ -125,22 +164,25 @@ public class IngestionService {
     }
 
     public record AdmissionResult(
-        boolean accepted,
-        int acceptedCount,
-        String requestId,
-        String admission,
-        String message,
-        String errorCode
-    ) {
-        public AdmissionResult(
             boolean accepted,
             int acceptedCount,
             String requestId,
             String admission,
-            String message
-        ) {
-            this(accepted, acceptedCount, requestId, admission, message,
-                accepted ? null : "INGESTION_BACKPRESSURE");
+            String message,
+            String errorCode) {
+        public AdmissionResult(
+                boolean accepted,
+                int acceptedCount,
+                String requestId,
+                String admission,
+                String message) {
+            this(
+                    accepted,
+                    acceptedCount,
+                    requestId,
+                    admission,
+                    message,
+                    accepted ? null : "INGESTION_BACKPRESSURE");
         }
     }
 }

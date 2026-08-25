@@ -1,11 +1,11 @@
 package com.example.logmonitor.auth.config;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.cors.CorsConfiguration;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 class SecurityConfigCorsTest {
 
@@ -16,7 +16,8 @@ class SecurityConfigCorsTest {
 
         CorsConfiguration configuration = corsConfiguration(environment);
 
-        assertThat(configuration.getAllowedOrigins()).containsExactly("https://monitoring.example.com");
+        assertThat(configuration.getAllowedOrigins())
+                .containsExactly("https://monitoring.example.com");
         assertThat(configuration.getAllowedOriginPatterns()).isNullOrEmpty();
     }
 
@@ -33,7 +34,7 @@ class SecurityConfigCorsTest {
         CorsConfiguration configuration = corsConfiguration(new MockEnvironment());
 
         assertThat(configuration.getAllowedOriginPatterns())
-            .containsExactlyInAnyOrder("http://localhost:*", "http://127.0.0.1:*");
+                .containsExactlyInAnyOrder("http://localhost:*", "http://127.0.0.1:*");
     }
 
     private static MockEnvironment productionEnvironment() {
@@ -44,7 +45,8 @@ class SecurityConfigCorsTest {
 
     private static CorsConfiguration corsConfiguration(MockEnvironment environment) {
         SecurityConfig securityConfig = new SecurityConfig(null, null, null, environment);
-        return securityConfig.corsConfigurationSource()
-            .getCorsConfiguration(new MockHttpServletRequest());
+        return securityConfig
+                .corsConfigurationSource()
+                .getCorsConfiguration(new MockHttpServletRequest());
     }
 }

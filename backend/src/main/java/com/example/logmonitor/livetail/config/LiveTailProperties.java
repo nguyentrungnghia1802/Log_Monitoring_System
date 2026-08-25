@@ -1,11 +1,10 @@
 package com.example.logmonitor.livetail.config;
 
 import jakarta.validation.constraints.Min;
-import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.validation.annotation.Validated;
-
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
 
 @Validated
 @ConfigurationProperties(prefix = "livetail")
@@ -50,10 +49,8 @@ public class LiveTailProperties {
     @Min(1)
     private int sendBufferSizeLimitBytes = 512 * 1024;
 
-    private List<String> allowedOriginPatterns = new ArrayList<>(List.of(
-        "http://localhost:*",
-        "http://127.0.0.1:*"
-    ));
+    private List<String> allowedOriginPatterns =
+            new ArrayList<>(List.of("http://localhost:*", "http://127.0.0.1:*"));
 
     public int getMaxConnectionsPerUser() {
         return maxConnectionsPerUser;
@@ -164,8 +161,9 @@ public class LiveTailProperties {
     }
 
     public void setAllowedOriginPatterns(List<String> allowedOriginPatterns) {
-        this.allowedOriginPatterns = allowedOriginPatterns == null
-            ? new ArrayList<>()
-            : new ArrayList<>(allowedOriginPatterns);
+        this.allowedOriginPatterns =
+                allowedOriginPatterns == null
+                        ? new ArrayList<>()
+                        : new ArrayList<>(allowedOriginPatterns);
     }
 }

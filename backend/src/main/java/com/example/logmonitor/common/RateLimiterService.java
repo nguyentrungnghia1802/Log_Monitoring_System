@@ -1,8 +1,7 @@
 package com.example.logmonitor.common;
 
-import org.springframework.stereotype.Service;
-
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.stereotype.Service;
 
 @Service
 public class RateLimiterService {
@@ -11,13 +10,16 @@ public class RateLimiterService {
 
     public boolean tryAcquire(String key, int capacity, double tokensPerSecond) {
         long now = System.currentTimeMillis();
-        TokenBucket bucket = buckets.compute(key, (k, existing) -> {
-            if (existing == null) {
-                return new TokenBucket(capacity, tokensPerSecond, now);
-            }
-            existing.refill(now);
-            return existing;
-        });
+        TokenBucket bucket =
+                buckets.compute(
+                        key,
+                        (k, existing) -> {
+                            if (existing == null) {
+                                return new TokenBucket(capacity, tokensPerSecond, now);
+                            }
+                            existing.refill(now);
+                            return existing;
+                        });
 
         // Periodic cleanup of idle buckets
         if (buckets.size() > 5000) {

@@ -4,6 +4,12 @@ import com.example.logmonitor.analytics.api.AnalyticsHistogramResponse;
 import com.example.logmonitor.analytics.api.AnalyticsSummaryResponse;
 import com.example.logmonitor.analytics.config.AnalyticsProperties;
 import com.example.logmonitor.persistence.LogEventDocument;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import org.bson.Document;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -12,13 +18,6 @@ import org.springframework.data.mongodb.core.aggregation.AggregationOperation;
 import org.springframework.data.mongodb.core.aggregation.AggregationResults;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.stereotype.Service;
-
-import java.time.Duration;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 @Service
 public class AnalyticsService {
@@ -37,22 +36,22 @@ public class AnalyticsService {
     }
 
     public AnalyticsSummaryResponse getSummary(
-        String projectId,
-        Instant startTime,
-        Instant endTime,
-        String environment,
-        String service
-    ) {
+            String projectId,
+            Instant startTime,
+            Instant endTime,
+            String environment,
+            String service) {
         TimeRange range = resolveRange(projectId, startTime, endTime);
 
         Criteria matchCriteria = matchCriteria(range, environment, service);
 
         // 1. Level Breakdown Aggregation
-        Aggregation levelAgg = Aggregation.newAggregation(
-            Aggregation.match(matchCriteria),
-            Aggregation.group("level").count().as("count")
-        );
-        AggregationResults<Document> levelResults = mongoTemplate.aggregate(levelAgg, LogEventDocument.class, Document.class);
+        Aggregation levelAgg =
+                Aggregation.newAggregation(
+                        Aggregation.match(matchCriteria),
+                        Aggregation.group("level").count().as("count"));
+        AggregationResults<Document> levelResults =
+                mongoTemplate.aggregate(levelAgg, LogEventDocument.class, Document.class);
 
         Map<String, Long> countByLevel = new HashMap<>();
         long totalLogs = 0;
@@ -68,95 +67,111 @@ public class AnalyticsService {
             if ("WARN".equalsIgnoreCase(lvl)) warnCount += cnt;
         }
 
-        double errorRatePercentage = totalLogs > 0
-            ? Math.round(((double) (errorCount + warnCount) / totalLogs * 100.0) * 100.0) / 100.0
-            : 0.0;
+        double errorRatePercentage =
+                totalLogs > 0
+                        ? Math.round(
+                                        ((double) (errorCount + warnCount) / totalLogs * 100.0)
+                                                * 100.0)
+                                / 100.0
+                        : 0.0;
 
         // 2. Top Services Aggregation
-        Aggregation serviceAgg = Aggregation.newAggregation(
-            Aggregation.match(matchCriteria),
-            Aggregation.group("service").count().as("count"),
-            Aggregation.sort(Sort.Direction.DESC, "count"),
-            Aggregation.limit(resolveTopLimit(properties.getTopServicesLimit()))
-        );
-        AggregationResults<Document> serviceResults = mongoTemplate.aggregate(serviceAgg, LogEventDocument.class, Document.class);
+        Aggregation serviceAgg =
+                Aggregation.newAggregation(
+                        Aggregation.match(matchCriteria),
+                        Aggregation.group("service").count().as("count"),
+                        Aggregation.sort(Sort.Direction.DESC, "count"),
+                        Aggregation.limit(resolveTopLimit(properties.getTopServicesLimit())));
+        AggregationResults<Document> serviceResults =
+                mongoTemplate.aggregate(serviceAgg, LogEventDocument.class, Document.class);
 
-        List<AnalyticsSummaryResponse.ServiceVolume> topServices = serviceResults.getMappedResults().stream()
-            .map(doc -> new AnalyticsSummaryResponse.ServiceVolume(
-                textValue(doc.get("_id"), "unknown"),
-                numberValue(doc.get("count"))
-            ))
-            .toList();
+        List<AnalyticsSummaryResponse.ServiceVolume> topServices =
+                serviceResults.getMappedResults().stream()
+                        .map(
+                                doc ->
+                                        new AnalyticsSummaryResponse.ServiceVolume(
+                                                textValue(doc.get("_id"), "unknown"),
+                                                numberValue(doc.get("count"))))
+                        .toList();
 
         // 3. Top Error Fingerprints Aggregation
-        Criteria errorMatchCriteria = matchCriteria(range, environment, service)
-            .and("level").in("ERROR", "WARN");
+        Criteria errorMatchCriteria =
+                matchCriteria(range, environment, service).and("level").in("ERROR", "WARN");
 
-        Aggregation errorAgg = Aggregation.newAggregation(
-            Aggregation.match(errorMatchCriteria),
-            fingerprintGroup(),
-            Aggregation.sort(Sort.Direction.DESC, "count"),
-            Aggregation.limit(resolveTopLimit(properties.getTopErrorsLimit()))
-        );
-        AggregationResults<Document> errorResults = mongoTemplate.aggregate(errorAgg, LogEventDocument.class, Document.class);
+        Aggregation errorAgg =
+                Aggregation.newAggregation(
+                        Aggregation.match(errorMatchCriteria),
+                        fingerprintGroup(),
+                        Aggregation.sort(Sort.Direction.DESC, "count"),
+                        Aggregation.limit(resolveTopLimit(properties.getTopErrorsLimit())));
+        AggregationResults<Document> errorResults =
+                mongoTemplate.aggregate(errorAgg, LogEventDocument.class, Document.class);
 
-        List<AnalyticsSummaryResponse.ErrorFingerprintCount> topErrors = errorResults.getMappedResults().stream()
-            .map(doc -> new AnalyticsSummaryResponse.ErrorFingerprintCount(
-                textValue(doc.get("_id"), "UNKNOWN_ERROR"),
-                textValue(doc.get("sampleMessage"), ""),
-                numberValue(doc.get("count"))
-            ))
-            .toList();
+        List<AnalyticsSummaryResponse.ErrorFingerprintCount> topErrors =
+                errorResults.getMappedResults().stream()
+                        .map(
+                                doc ->
+                                        new AnalyticsSummaryResponse.ErrorFingerprintCount(
+                                                textValue(doc.get("_id"), "UNKNOWN_ERROR"),
+                                                textValue(doc.get("sampleMessage"), ""),
+                                                numberValue(doc.get("count"))))
+                        .toList();
 
-        return new AnalyticsSummaryResponse(totalLogs, errorRatePercentage, countByLevel, topServices, topErrors);
+        return new AnalyticsSummaryResponse(
+                totalLogs, errorRatePercentage, countByLevel, topServices, topErrors);
     }
 
     public AnalyticsHistogramResponse getHistogram(
-        String projectId,
-        Instant startTime,
-        Instant endTime,
-        String interval,
-        String environment,
-        String service
-    ) {
+            String projectId,
+            Instant startTime,
+            Instant endTime,
+            String interval,
+            String environment,
+            String service) {
         TimeRange range = resolveRange(projectId, startTime, endTime);
         String effectiveInterval = resolveInterval(interval, range);
         IntervalDefinition intervalDefinition = intervalDefinition(effectiveInterval);
 
         Criteria matchCriteria = matchCriteria(range, environment, service);
 
-        Aggregation aggregation = Aggregation.newAggregation(
-            Aggregation.match(matchCriteria),
-            histogramGroup(intervalDefinition),
-            sortBuckets()
-        );
+        Aggregation aggregation =
+                Aggregation.newAggregation(
+                        Aggregation.match(matchCriteria),
+                        histogramGroup(intervalDefinition),
+                        sortBuckets());
 
-        AggregationResults<Document> results = mongoTemplate.aggregate(aggregation, LogEventDocument.class, Document.class);
+        AggregationResults<Document> results =
+                mongoTemplate.aggregate(aggregation, LogEventDocument.class, Document.class);
 
-        List<AnalyticsHistogramResponse.HistogramBucket> buckets = results.getMappedResults().stream()
-            .map(doc -> {
-                Instant bucket = parseInstant(doc.get("_id"));
-                if (bucket == null) {
-                    return null;
-                }
-                return new AnalyticsHistogramResponse.HistogramBucket(
-                    bucket,
-                    numberValue(doc.get("total")),
-                    numberValue(doc.get("errorCount")),
-                    numberValue(doc.get("warnCount")),
-                    numberValue(doc.get("infoCount")),
-                    numberValue(doc.get("debugCount"))
-                );
-            })
-            .filter(java.util.Objects::nonNull)
-            .toList();
+        List<AnalyticsHistogramResponse.HistogramBucket> buckets =
+                results.getMappedResults().stream()
+                        .map(
+                                doc -> {
+                                    Instant bucket = parseInstant(doc.get("_id"));
+                                    if (bucket == null) {
+                                        return null;
+                                    }
+                                    return new AnalyticsHistogramResponse.HistogramBucket(
+                                            bucket,
+                                            numberValue(doc.get("total")),
+                                            numberValue(doc.get("errorCount")),
+                                            numberValue(doc.get("warnCount")),
+                                            numberValue(doc.get("infoCount")),
+                                            numberValue(doc.get("debugCount")));
+                                })
+                        .filter(java.util.Objects::nonNull)
+                        .toList();
 
         return new AnalyticsHistogramResponse(effectiveInterval, buckets);
     }
 
     private Criteria matchCriteria(TimeRange range, String environment, String service) {
-        Criteria criteria = Criteria.where("project_id").is(range.projectId())
-            .and("timestamp").gte(range.startTime()).lte(range.endTime());
+        Criteria criteria =
+                Criteria.where("project_id")
+                        .is(range.projectId())
+                        .and("timestamp")
+                        .gte(range.startTime())
+                        .lte(range.endTime());
         String normalizedEnvironment = normalizeFilter(environment, "environment");
         String normalizedService = normalizeFilter(service, "service");
         if (normalizedEnvironment != null) {
@@ -169,31 +184,42 @@ public class AnalyticsService {
     }
 
     private AggregationOperation fingerprintGroup() {
-        return context -> new Document("$group", new Document("_id",
-            new Document("$ifNull", List.of("$error_fingerprint", "UNKNOWN_ERROR")))
-            .append("count", new Document("$sum", 1))
-            .append("sampleMessage", new Document("$first", "$message")));
+        return context ->
+                new Document(
+                        "$group",
+                        new Document(
+                                        "_id",
+                                        new Document(
+                                                "$ifNull",
+                                                List.of("$error_fingerprint", "UNKNOWN_ERROR")))
+                                .append("count", new Document("$sum", 1))
+                                .append("sampleMessage", new Document("$first", "$message")));
     }
 
     private AggregationOperation histogramGroup(IntervalDefinition interval) {
-        Document dateTrunc = new Document("$dateTrunc", new Document("date", "$timestamp")
-            .append("unit", interval.unit())
-            .append("binSize", interval.binSize())
-            .append("timezone", "UTC"));
-        return context -> new Document("$group", new Document("_id", dateTrunc)
-            .append("total", new Document("$sum", 1))
-            .append("errorCount", conditionalCount("ERROR"))
-            .append("warnCount", conditionalCount("WARN"))
-            .append("infoCount", conditionalCount("INFO"))
-            .append("debugCount", conditionalCount("DEBUG")));
+        Document dateTrunc =
+                new Document(
+                        "$dateTrunc",
+                        new Document("date", "$timestamp")
+                                .append("unit", interval.unit())
+                                .append("binSize", interval.binSize())
+                                .append("timezone", "UTC"));
+        return context ->
+                new Document(
+                        "$group",
+                        new Document("_id", dateTrunc)
+                                .append("total", new Document("$sum", 1))
+                                .append("errorCount", conditionalCount("ERROR"))
+                                .append("warnCount", conditionalCount("WARN"))
+                                .append("infoCount", conditionalCount("INFO"))
+                                .append("debugCount", conditionalCount("DEBUG")));
     }
 
     private Document conditionalCount(String level) {
-        return new Document("$sum", new Document("$cond", List.of(
-            new Document("$eq", List.of("$level", level)),
-            1,
-            0
-        )));
+        return new Document(
+                "$sum",
+                new Document(
+                        "$cond", List.of(new Document("$eq", List.of("$level", level)), 1, 0)));
     }
 
     private AggregationOperation sortBuckets() {
@@ -203,41 +229,43 @@ public class AnalyticsService {
     private TimeRange resolveRange(String projectId, Instant startTime, Instant endTime) {
         String normalizedProjectId = normalizeFilter(projectId, "projectId");
         Instant effectiveEndTime = endTime == null ? Instant.now() : endTime;
-        Instant effectiveStartTime = startTime == null
-            ? effectiveEndTime.minus(resolveDefaultRangeHours(), ChronoUnit.HOURS)
-            : startTime;
+        Instant effectiveStartTime =
+                startTime == null
+                        ? effectiveEndTime.minus(resolveDefaultRangeHours(), ChronoUnit.HOURS)
+                        : startTime;
         if (effectiveStartTime.isAfter(effectiveEndTime)) {
             throw new AnalyticsQueryException(
-                "INVALID_ANALYTICS_RANGE",
-                "startTime must be before or equal to endTime",
-                AnalyticsQueryException.Kind.UNPROCESSABLE_ENTITY
-            );
+                    "INVALID_ANALYTICS_RANGE",
+                    "startTime must be before or equal to endTime",
+                    AnalyticsQueryException.Kind.UNPROCESSABLE_ENTITY);
         }
         long maxRangeHours = resolveMaxRangeHours();
-        if (Duration.between(effectiveStartTime, effectiveEndTime).compareTo(Duration.ofHours(maxRangeHours)) > 0) {
+        if (Duration.between(effectiveStartTime, effectiveEndTime)
+                        .compareTo(Duration.ofHours(maxRangeHours))
+                > 0) {
             throw new AnalyticsQueryException(
-                "ANALYTICS_RANGE_TOO_LARGE",
-                "The requested analytics range must not exceed " + maxRangeHours + " hours",
-                AnalyticsQueryException.Kind.UNPROCESSABLE_ENTITY
-            );
+                    "ANALYTICS_RANGE_TOO_LARGE",
+                    "The requested analytics range must not exceed " + maxRangeHours + " hours",
+                    AnalyticsQueryException.Kind.UNPROCESSABLE_ENTITY);
         }
         return new TimeRange(normalizedProjectId, effectiveStartTime, effectiveEndTime);
     }
 
     private String resolveInterval(String requestedInterval, TimeRange range) {
-        String effectiveInterval = requestedInterval == null || requestedInterval.isBlank()
-            ? autoInterval(range)
-            : canonicalInterval(requestedInterval);
+        String effectiveInterval =
+                requestedInterval == null || requestedInterval.isBlank()
+                        ? autoInterval(range)
+                        : canonicalInterval(requestedInterval);
         IntervalDefinition definition = intervalDefinition(effectiveInterval);
         long maxBuckets = Math.max(1, Math.min(properties.getMaxBuckets(), HARD_MAX_BUCKETS));
-        long durationMillis = Math.max(1, Duration.between(range.startTime(), range.endTime()).toMillis());
+        long durationMillis =
+                Math.max(1, Duration.between(range.startTime(), range.endTime()).toMillis());
         long bucketCount = (durationMillis + definition.millis() - 1) / definition.millis();
         if (bucketCount > maxBuckets) {
             throw new AnalyticsQueryException(
-                "ANALYTICS_BUCKET_TOO_FINE",
-                "The selected interval would produce more than " + maxBuckets + " buckets",
-                AnalyticsQueryException.Kind.UNPROCESSABLE_ENTITY
-            );
+                    "ANALYTICS_BUCKET_TOO_FINE",
+                    "The selected interval would produce more than " + maxBuckets + " buckets",
+                    AnalyticsQueryException.Kind.UNPROCESSABLE_ENTITY);
         }
         return effectiveInterval;
     }
@@ -260,11 +288,11 @@ public class AnalyticsService {
             case "15m", "15min" -> "15m";
             case "1h", "1hour" -> "1h";
             case "1d", "1day" -> "1d";
-            default -> throw new AnalyticsQueryException(
-                "INVALID_ANALYTICS_INTERVAL",
-                "interval must be one of 1m, 5m, 15m, 1h, or 1d",
-                AnalyticsQueryException.Kind.UNPROCESSABLE_ENTITY
-            );
+            default ->
+                    throw new AnalyticsQueryException(
+                            "INVALID_ANALYTICS_INTERVAL",
+                            "interval must be one of 1m, 5m, 15m, 1h, or 1d",
+                            AnalyticsQueryException.Kind.UNPROCESSABLE_ENTITY);
         };
     }
 
@@ -275,7 +303,9 @@ public class AnalyticsService {
             case "15m" -> new IntervalDefinition("minute", 15, 900_000L);
             case "1h" -> new IntervalDefinition("hour", 1, 3_600_000L);
             case "1d" -> new IntervalDefinition("day", 1, 86_400_000L);
-            default -> throw new IllegalArgumentException("Unknown canonical analytics interval: " + interval);
+            default ->
+                    throw new IllegalArgumentException(
+                            "Unknown canonical analytics interval: " + interval);
         };
     }
 
@@ -283,20 +313,18 @@ public class AnalyticsService {
         if (value == null || value.isBlank()) {
             if ("projectId".equals(fieldName)) {
                 throw new AnalyticsQueryException(
-                    "INVALID_PROJECT_ID",
-                    "projectId is required",
-                    AnalyticsQueryException.Kind.UNPROCESSABLE_ENTITY
-                );
+                        "INVALID_PROJECT_ID",
+                        "projectId is required",
+                        AnalyticsQueryException.Kind.UNPROCESSABLE_ENTITY);
             }
             return null;
         }
         String normalized = value.trim();
         if (normalized.length() > MAX_FILTER_LENGTH) {
             throw new AnalyticsQueryException(
-                "ANALYTICS_FILTER_TOO_LONG",
-                fieldName + " must not exceed " + MAX_FILTER_LENGTH + " characters",
-                AnalyticsQueryException.Kind.UNPROCESSABLE_ENTITY
-            );
+                    "ANALYTICS_FILTER_TOO_LONG",
+                    fieldName + " must not exceed " + MAX_FILTER_LENGTH + " characters",
+                    AnalyticsQueryException.Kind.UNPROCESSABLE_ENTITY);
         }
         return normalized;
     }
@@ -332,12 +360,15 @@ public class AnalyticsService {
         if (val instanceof Instant inst) return inst;
         if (val instanceof java.util.Date date) return date.toInstant();
         if (val instanceof String str) {
-            try { return Instant.parse(str); } catch (Exception ignored) {}
+            try {
+                return Instant.parse(str);
+            } catch (Exception ignored) {
+            }
         }
         return null;
     }
 
-    private record TimeRange(String projectId, Instant startTime, Instant endTime) { }
+    private record TimeRange(String projectId, Instant startTime, Instant endTime) {}
 
-    private record IntervalDefinition(String unit, int binSize, long millis) { }
+    private record IntervalDefinition(String unit, int binSize, long millis) {}
 }

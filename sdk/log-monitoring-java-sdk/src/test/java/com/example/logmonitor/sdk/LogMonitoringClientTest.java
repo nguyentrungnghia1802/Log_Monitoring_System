@@ -1,9 +1,11 @@
 package com.example.logmonitor.sdk;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
-import org.junit.jupiter.api.Test;
-
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -19,27 +21,35 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
 
 class LogMonitoringClientTest {
 
     @Test
     void injectsDefaultFieldsAndSerializesCorrelationContextAndTags() throws Exception {
         List<String> bodies = new CopyOnWriteArrayList<>();
-        try (TestServer server = new TestServer((exchange, attempt) -> {
-            bodies.add(readBody(exchange));
-            respond(exchange, 202, "{\"requestId\":\"server-request-1\"}", null);
-        })) {
-            LogMonitoringClientConfig config = config(server)
-                .setService("checkout-service")
-                .setEnvironment("staging")
-                .setBatchSize(1);
+        try (TestServer server =
+                new TestServer(
+                        (exchange, attempt) -> {
+                            bodies.add(readBody(exchange));
+                            respond(exchange, 202, "{\"requestId\":\"server-request-1\"}", null);
+                        })) {
+            LogMonitoringClientConfig config =
+                    config(server)
+                            .setService("checkout-service")
+                            .setEnvironment("staging")
+                            .setBatchSize(1);
 
             try (LogMonitoringClient client = new LogMonitoringClient(config)) {
-                assertTrue(client.log("WARN", "CHECKOUT_FAILED", "A message", "trace-123", "request-456", null, Map.of("orderId", 42)));
+                assertTrue(
+                        client.log(
+                                "WARN",
+                                "CHECKOUT_FAILED",
+                                "A message",
+                                "trace-123",
+                                "request-456",
+                                null,
+                                Map.of("orderId", 42)));
                 assertTrue(client.flush());
             }
 
@@ -57,20 +67,25 @@ class LogMonitoringClientTest {
     @Test
     void truncatesThrowableMessageAndStackTraceBeforeQueueing() throws Exception {
         List<String> bodies = new CopyOnWriteArrayList<>();
-        try (TestServer server = new TestServer((exchange, attempt) -> {
-            bodies.add(readBody(exchange));
-            respond(exchange, 202, "{}", null);
-        })) {
-            LogMonitoringClientConfig config = config(server)
-                .setBatchSize(1)
-                .setMaxExceptionMessageLength(20)
-                .setMaxStackTraceLength(40);
+        try (TestServer server =
+                new TestServer(
+                        (exchange, attempt) -> {
+                            bodies.add(readBody(exchange));
+                            respond(exchange, 202, "{}", null);
+                        })) {
+            LogMonitoringClientConfig config =
+                    config(server)
+                            .setBatchSize(1)
+                            .setMaxExceptionMessageLength(20)
+                            .setMaxStackTraceLength(40);
 
             try (LogMonitoringClient client = new LogMonitoringClient(config)) {
-                assertTrue(client.error(
-                    "EXCEPTION_TEST",
-                    "failed",
-                    new IllegalStateException("This exception message is intentionally very long")));
+                assertTrue(
+                        client.error(
+                                "EXCEPTION_TEST",
+                                "failed",
+                                new IllegalStateException(
+                                        "This exception message is intentionally very long")));
                 assertTrue(client.flush());
             }
 
@@ -84,13 +99,13 @@ class LogMonitoringClientTest {
     @Test
     void formsBoundedBatchesAndFlushesPartialBatch() throws Exception {
         List<String> bodies = new CopyOnWriteArrayList<>();
-        try (TestServer server = new TestServer((exchange, attempt) -> {
-            bodies.add(readBody(exchange));
-            respond(exchange, 202, "{}", null);
-        })) {
-            LogMonitoringClientConfig config = config(server)
-                .setBatchSize(2)
-                .setMaxWaitMs(10_000);
+        try (TestServer server =
+                new TestServer(
+                        (exchange, attempt) -> {
+                            bodies.add(readBody(exchange));
+                            respond(exchange, 202, "{}", null);
+                        })) {
+            LogMonitoringClientConfig config = config(server).setBatchSize(2).setMaxWaitMs(10_000);
 
             try (LogMonitoringClient client = new LogMonitoringClient(config)) {
                 assertTrue(client.submit(payload("batch-1")).isQueuedLocally());
@@ -110,15 +125,15 @@ class LogMonitoringClientTest {
     void rejectsEventsWhenLocalQueueCapacityIsExhausted() throws Exception {
         CountDownLatch requestStarted = new CountDownLatch(1);
         CountDownLatch releaseRequest = new CountDownLatch(1);
-        try (TestServer server = new TestServer((exchange, attempt) -> {
-            requestStarted.countDown();
-            releaseRequest.await(2, TimeUnit.SECONDS);
-            respond(exchange, 202, "{}", null);
-        })) {
-            LogMonitoringClientConfig config = config(server)
-                .setQueueCapacity(1)
-                .setBatchSize(1)
-                .setMaxWaitMs(10_000);
+        try (TestServer server =
+                new TestServer(
+                        (exchange, attempt) -> {
+                            requestStarted.countDown();
+                            releaseRequest.await(2, TimeUnit.SECONDS);
+                            respond(exchange, 202, "{}", null);
+                        })) {
+            LogMonitoringClientConfig config =
+                    config(server).setQueueCapacity(1).setBatchSize(1).setMaxWaitMs(10_000);
 
             try (LogMonitoringClient client = new LogMonitoringClient(config)) {
                 assertTrue(client.submit(payload("in-flight")).isQueuedLocally());
@@ -135,18 +150,19 @@ class LogMonitoringClientTest {
     @Test
     void treats202AsServerAdmissionAndReportsCallbackOutcome() throws Exception {
         List<LogSubmissionResult> results = new CopyOnWriteArrayList<>();
-        try (TestServer server = new TestServer((exchange, attempt) -> respond(
-            exchange,
-            202,
-            "{\"requestId\":\"server-request-202\"}",
-            null
-        ))) {
-            LogMonitoringClientConfig config = config(server)
-                .setBatchSize(1)
-                .setResultListener(results::add);
+        try (TestServer server =
+                new TestServer(
+                        (exchange, attempt) ->
+                                respond(
+                                        exchange,
+                                        202,
+                                        "{\"requestId\":\"server-request-202\"}",
+                                        null))) {
+            LogMonitoringClientConfig config =
+                    config(server).setBatchSize(1).setResultListener(results::add);
 
             try (LogMonitoringClient client = new LogMonitoringClient(config)) {
-                assertTrue(client.submit(payload("accepted" )).isQueuedLocally());
+                assertTrue(client.submit(payload("accepted")).isQueuedLocally());
                 assertTrue(client.flush());
             }
 
@@ -162,17 +178,24 @@ class LogMonitoringClientTest {
     void doesNotRetry401Or403Responses() throws Exception {
         AtomicInteger attempts = new AtomicInteger();
         List<LogSubmissionResult> results = new CopyOnWriteArrayList<>();
-        try (TestServer server = new TestServer((exchange, attempt) -> {
-            readBody(exchange);
-            int status = attempts.incrementAndGet() == 1 ? 401 : 403;
-            respond(exchange, status, "{\"error\":{\"code\":\"AUTH_FAILED\",\"message\":\"denied\"}}", null);
-        })) {
-            LogMonitoringClientConfig config = config(server)
-                .setBatchSize(1)
-                .setMaxRetries(3)
-                .setBackoffMs(1)
-                .setJitterMs(0)
-                .setResultListener(results::add);
+        try (TestServer server =
+                new TestServer(
+                        (exchange, attempt) -> {
+                            readBody(exchange);
+                            int status = attempts.incrementAndGet() == 1 ? 401 : 403;
+                            respond(
+                                    exchange,
+                                    status,
+                                    "{\"error\":{\"code\":\"AUTH_FAILED\",\"message\":\"denied\"}}",
+                                    null);
+                        })) {
+            LogMonitoringClientConfig config =
+                    config(server)
+                            .setBatchSize(1)
+                            .setMaxRetries(3)
+                            .setBackoffMs(1)
+                            .setJitterMs(0)
+                            .setResultListener(results::add);
 
             try (LogMonitoringClient client = new LogMonitoringClient(config)) {
                 client.submit(payload("unauthorized"));
@@ -182,8 +205,12 @@ class LogMonitoringClientTest {
             }
 
             assertEquals(2, attempts.get());
-            assertEquals(LogSubmissionOutcome.REJECTED_SERVER, finalResult(results, "unauthorized").outcome());
-            assertEquals(LogSubmissionOutcome.REJECTED_SERVER, finalResult(results, "forbidden").outcome());
+            assertEquals(
+                    LogSubmissionOutcome.REJECTED_SERVER,
+                    finalResult(results, "unauthorized").outcome());
+            assertEquals(
+                    LogSubmissionOutcome.REJECTED_SERVER,
+                    finalResult(results, "forbidden").outcome());
         }
     }
 
@@ -193,24 +220,31 @@ class LogMonitoringClientTest {
         AtomicLong firstAttemptAt = new AtomicLong();
         AtomicLong secondAttemptAt = new AtomicLong();
         List<LogSubmissionResult> results = new CopyOnWriteArrayList<>();
-        try (TestServer server = new TestServer((exchange, attempt) -> {
-            readBody(exchange);
-            int current = attempts.incrementAndGet();
-            if (current == 1) {
-                firstAttemptAt.set(System.nanoTime());
-                respond(exchange, 429, "{\"error\":{\"code\":\"RATE_LIMITED\"}}", "1");
-            } else {
-                secondAttemptAt.set(System.nanoTime());
-                respond(exchange, 202, "{}", null);
-            }
-        })) {
-            LogMonitoringClientConfig config = config(server)
-                .setBatchSize(1)
-                .setMaxRetries(2)
-                .setBackoffMs(0)
-                .setJitterMs(0)
-                .setMaxRetryAfterMs(1_500)
-                .setResultListener(results::add);
+        try (TestServer server =
+                new TestServer(
+                        (exchange, attempt) -> {
+                            readBody(exchange);
+                            int current = attempts.incrementAndGet();
+                            if (current == 1) {
+                                firstAttemptAt.set(System.nanoTime());
+                                respond(
+                                        exchange,
+                                        429,
+                                        "{\"error\":{\"code\":\"RATE_LIMITED\"}}",
+                                        "1");
+                            } else {
+                                secondAttemptAt.set(System.nanoTime());
+                                respond(exchange, 202, "{}", null);
+                            }
+                        })) {
+            LogMonitoringClientConfig config =
+                    config(server)
+                            .setBatchSize(1)
+                            .setMaxRetries(2)
+                            .setBackoffMs(0)
+                            .setJitterMs(0)
+                            .setMaxRetryAfterMs(1_500)
+                            .setResultListener(results::add);
 
             try (LogMonitoringClient client = new LogMonitoringClient(config)) {
                 client.submit(payload("rate-limited"));
@@ -218,8 +252,12 @@ class LogMonitoringClientTest {
             }
 
             assertEquals(2, attempts.get());
-            assertTrue(TimeUnit.NANOSECONDS.toMillis(secondAttemptAt.get() - firstAttemptAt.get()) >= 800);
-            assertEquals(LogSubmissionOutcome.ACCEPTED_BY_SERVER_ADMISSION, finalResult(results, "rate-limited").outcome());
+            assertTrue(
+                    TimeUnit.NANOSECONDS.toMillis(secondAttemptAt.get() - firstAttemptAt.get())
+                            >= 800);
+            assertEquals(
+                    LogSubmissionOutcome.ACCEPTED_BY_SERVER_ADMISSION,
+                    finalResult(results, "rate-limited").outcome());
         }
     }
 
@@ -227,20 +265,27 @@ class LogMonitoringClientTest {
     void retries503BeforeAccepting() throws Exception {
         AtomicInteger attempts = new AtomicInteger();
         List<LogSubmissionResult> results = new CopyOnWriteArrayList<>();
-        try (TestServer server = new TestServer((exchange, attempt) -> {
-            readBody(exchange);
-            if (attempts.incrementAndGet() == 1) {
-                respond(exchange, 503, "{\"error\":{\"code\":\"TEMPORARILY_UNAVAILABLE\"}}", "0");
-            } else {
-                respond(exchange, 202, "{}", null);
-            }
-        })) {
-            LogMonitoringClientConfig config = config(server)
-                .setBatchSize(1)
-                .setMaxRetries(2)
-                .setBackoffMs(0)
-                .setJitterMs(0)
-                .setResultListener(results::add);
+        try (TestServer server =
+                new TestServer(
+                        (exchange, attempt) -> {
+                            readBody(exchange);
+                            if (attempts.incrementAndGet() == 1) {
+                                respond(
+                                        exchange,
+                                        503,
+                                        "{\"error\":{\"code\":\"TEMPORARILY_UNAVAILABLE\"}}",
+                                        "0");
+                            } else {
+                                respond(exchange, 202, "{}", null);
+                            }
+                        })) {
+            LogMonitoringClientConfig config =
+                    config(server)
+                            .setBatchSize(1)
+                            .setMaxRetries(2)
+                            .setBackoffMs(0)
+                            .setJitterMs(0)
+                            .setResultListener(results::add);
 
             try (LogMonitoringClient client = new LogMonitoringClient(config)) {
                 client.submit(payload("temporarily-unavailable"));
@@ -248,8 +293,9 @@ class LogMonitoringClientTest {
             }
 
             assertEquals(2, attempts.get());
-            assertEquals(LogSubmissionOutcome.ACCEPTED_BY_SERVER_ADMISSION,
-                finalResult(results, "temporarily-unavailable").outcome());
+            assertEquals(
+                    LogSubmissionOutcome.ACCEPTED_BY_SERVER_ADMISSION,
+                    finalResult(results, "temporarily-unavailable").outcome());
         }
     }
 
@@ -257,19 +303,22 @@ class LogMonitoringClientTest {
     void retriesTimeoutAndReportsRetryExhaustion() throws Exception {
         AtomicInteger attempts = new AtomicInteger();
         List<LogSubmissionResult> results = new CopyOnWriteArrayList<>();
-        try (TestServer server = new TestServer((exchange, attempt) -> {
-            readBody(exchange);
-            attempts.incrementAndGet();
-            Thread.sleep(150);
-            respond(exchange, 503, "{}", null);
-        })) {
-            LogMonitoringClientConfig config = config(server)
-                .setBatchSize(1)
-                .setRequestTimeoutMs(25)
-                .setMaxRetries(2)
-                .setBackoffMs(0)
-                .setJitterMs(0)
-                .setResultListener(results::add);
+        try (TestServer server =
+                new TestServer(
+                        (exchange, attempt) -> {
+                            readBody(exchange);
+                            attempts.incrementAndGet();
+                            Thread.sleep(150);
+                            respond(exchange, 503, "{}", null);
+                        })) {
+            LogMonitoringClientConfig config =
+                    config(server)
+                            .setBatchSize(1)
+                            .setRequestTimeoutMs(25)
+                            .setMaxRetries(2)
+                            .setBackoffMs(0)
+                            .setJitterMs(0)
+                            .setResultListener(results::add);
 
             try (LogMonitoringClient client = new LogMonitoringClient(config)) {
                 client.submit(payload("timeout"));
@@ -277,30 +326,37 @@ class LogMonitoringClientTest {
             }
 
             assertEquals(2, attempts.get());
-            assertEquals(LogSubmissionOutcome.RETRY_EXHAUSTED, finalResult(results, "timeout").outcome());
+            assertEquals(
+                    LogSubmissionOutcome.RETRY_EXHAUSTED,
+                    finalResult(results, "timeout").outcome());
         }
     }
 
     @Test
     void closeFlushesQueuedEventsWithinBoundedPolicy() throws Exception {
         List<LogSubmissionResult> results = new CopyOnWriteArrayList<>();
-        try (TestServer server = new TestServer((exchange, attempt) -> respond(exchange, 202, "{}", null))) {
-            LogMonitoringClientConfig config = config(server)
-                .setBatchSize(1)
-                .setFlushTimeoutMs(1_000)
-                .setResultListener(results::add);
+        try (TestServer server =
+                new TestServer((exchange, attempt) -> respond(exchange, 202, "{}", null))) {
+            LogMonitoringClientConfig config =
+                    config(server)
+                            .setBatchSize(1)
+                            .setFlushTimeoutMs(1_000)
+                            .setResultListener(results::add);
 
             LogMonitoringClient client = new LogMonitoringClient(config);
             client.submit(payload("close-flush"));
             client.close();
 
-            assertEquals(LogSubmissionOutcome.ACCEPTED_BY_SERVER_ADMISSION, finalResult(results, "close-flush").outcome());
+            assertEquals(
+                    LogSubmissionOutcome.ACCEPTED_BY_SERVER_ADMISSION,
+                    finalResult(results, "close-flush").outcome());
         }
     }
 
     @Test
     void reportsDroppedPolicyAfterClose() throws Exception {
-        try (TestServer server = new TestServer((exchange, attempt) -> respond(exchange, 202, "{}", null))) {
+        try (TestServer server =
+                new TestServer((exchange, attempt) -> respond(exchange, 202, "{}", null))) {
             LogMonitoringClient client = new LogMonitoringClient(config(server));
             client.close();
             LogSubmissionResult result = client.submit(payload("after-close"));
@@ -309,24 +365,30 @@ class LogMonitoringClientTest {
     }
 
     @Test
-    void generatedCorrelationIdsAndQueueResultAreBoundedWithoutRetainingPayloads() throws Exception {
+    void generatedCorrelationIdsAndQueueResultAreBoundedWithoutRetainingPayloads()
+            throws Exception {
         List<String> bodies = new CopyOnWriteArrayList<>();
-        try (TestServer server = new TestServer((exchange, attempt) -> {
-            bodies.add(readBody(exchange));
-            respond(exchange, 202, "{}", null);
-        })) {
-            LogMonitoringClientConfig config = config(server)
-                .setQueueCapacity(4)
-                .setBatchSize(4)
-                .setMaxContextEntries(2)
-                .setMaxTagEntries(2);
+        try (TestServer server =
+                new TestServer(
+                        (exchange, attempt) -> {
+                            bodies.add(readBody(exchange));
+                            respond(exchange, 202, "{}", null);
+                        })) {
+            LogMonitoringClientConfig config =
+                    config(server)
+                            .setQueueCapacity(4)
+                            .setBatchSize(4)
+                            .setMaxContextEntries(2)
+                            .setMaxTagEntries(2);
             try (LogMonitoringClient client = new LogMonitoringClient(config)) {
                 assertTrue(client.log("INFO", "DEFAULT_IDS", "message"));
                 assertTrue(client.flush());
             }
             String body = bodies.get(0);
-            Matcher traceMatcher = Pattern.compile("\\\"traceId\\\":\\\"([^\\\"]+)\\\"").matcher(body);
-            Matcher requestMatcher = Pattern.compile("\\\"requestId\\\":\\\"([^\\\"]+)\\\"").matcher(body);
+            Matcher traceMatcher =
+                    Pattern.compile("\\\"traceId\\\":\\\"([^\\\"]+)\\\"").matcher(body);
+            Matcher requestMatcher =
+                    Pattern.compile("\\\"requestId\\\":\\\"([^\\\"]+)\\\"").matcher(body);
             assertTrue(traceMatcher.find());
             assertTrue(requestMatcher.find());
             assertFalse(traceMatcher.group(1).isBlank());
@@ -336,48 +398,52 @@ class LogMonitoringClientTest {
 
     private static LogMonitoringClientConfig config(TestServer server) {
         return new LogMonitoringClientConfig()
-            .setEndpoint("http://localhost:" + server.port())
-            .setApiKey("lm_live_test_secret")
-            .setQueueCapacity(10)
-            .setBatchSize(1)
-            .setMaxWaitMs(10_000)
-            .setMaxRetries(1)
-            .setBackoffMs(1)
-            .setJitterMs(0)
-            .setRequestTimeoutMs(1_000)
-            .setFlushTimeoutMs(2_000);
+                .setEndpoint("http://localhost:" + server.port())
+                .setApiKey("lm_live_test_secret")
+                .setQueueCapacity(10)
+                .setBatchSize(1)
+                .setMaxWaitMs(10_000)
+                .setMaxRetries(1)
+                .setBackoffMs(1)
+                .setJitterMs(0)
+                .setRequestTimeoutMs(1_000)
+                .setFlushTimeoutMs(2_000);
     }
 
     private static LogEventPayload payload(String eventId) {
         return new LogEventPayload(
-            eventId,
-            Instant.parse("2026-08-18T00:00:00Z"),
-            "INFO",
-            "test-service",
-            "test",
-            "SDK_TEST",
-            "message",
-            "trace-" + eventId,
-            "request-" + eventId,
-            null,
-            Map.of("eventId", eventId),
-            Map.of("suite", "sdk")
-        );
+                eventId,
+                Instant.parse("2026-08-18T00:00:00Z"),
+                "INFO",
+                "test-service",
+                "test",
+                "SDK_TEST",
+                "message",
+                "trace-" + eventId,
+                "request-" + eventId,
+                null,
+                Map.of("eventId", eventId),
+                Map.of("suite", "sdk"));
     }
 
-    private static LogSubmissionResult finalResult(List<LogSubmissionResult> results, String eventId) {
+    private static LogSubmissionResult finalResult(
+            List<LogSubmissionResult> results, String eventId) {
         return results.stream()
-            .filter(result -> eventId.equals(result.eventId()))
-            .filter(result -> result.outcome() != LogSubmissionOutcome.QUEUED_LOCALLY)
-            .findFirst()
-            .orElseThrow(() -> new AssertionError("No final result for " + eventId + ": " + results));
+                .filter(result -> eventId.equals(result.eventId()))
+                .filter(result -> result.outcome() != LogSubmissionOutcome.QUEUED_LOCALLY)
+                .findFirst()
+                .orElseThrow(
+                        () ->
+                                new AssertionError(
+                                        "No final result for " + eventId + ": " + results));
     }
 
     private static String readBody(HttpExchange exchange) throws IOException {
         return new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
     }
 
-    private static void respond(HttpExchange exchange, int status, String body, String retryAfter) throws IOException {
+    private static void respond(HttpExchange exchange, int status, String body, String retryAfter)
+            throws IOException {
         if (retryAfter != null) {
             exchange.getResponseHeaders().add("Retry-After", retryAfter);
         }
@@ -400,13 +466,15 @@ class LogMonitoringClientTest {
         private TestServer(TestHandler handler) throws IOException {
             server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
             server.setExecutor(executor);
-            server.createContext("/api/v1/ingest/logs/batch", exchange -> {
-                try {
-                    handler.handle(exchange, attempts.incrementAndGet());
-                } catch (Exception exception) {
-                    exchange.close();
-                }
-            });
+            server.createContext(
+                    "/api/v1/ingest/logs/batch",
+                    exchange -> {
+                        try {
+                            handler.handle(exchange, attempts.incrementAndGet());
+                        } catch (Exception exception) {
+                            exchange.close();
+                        }
+                    });
             server.start();
         }
 

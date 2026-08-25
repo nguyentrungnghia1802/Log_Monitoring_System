@@ -1,10 +1,20 @@
 package com.example.logmonitor.livetail.config;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import com.example.logmonitor.auth.application.JwtService;
 import com.example.logmonitor.auth.application.ProjectAuthorizationService;
 import com.example.logmonitor.lifecycle.GracefulShutdownCoordinator;
 import com.example.logmonitor.livetail.application.LiveTailSubscriptionRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.messaging.Message;
@@ -14,18 +24,6 @@ import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 class StompAuthChannelInterceptorTest {
 
@@ -45,26 +43,28 @@ class StompAuthChannelInterceptorTest {
         properties.setMaxSubscriptionsPerSession(1);
         GracefulShutdownCoordinator shutdownCoordinator = mock(GracefulShutdownCoordinator.class);
         when(shutdownCoordinator.isAcceptingTraffic()).thenReturn(true);
-        registry = new LiveTailSubscriptionRegistry(properties, new SimpleMeterRegistry(), shutdownCoordinator);
-        interceptor = new StompAuthChannelInterceptor(
-            jwtService,
-            authorizationService,
-            registry,
-            new SimpleMeterRegistry()
-        );
+        registry =
+                new LiveTailSubscriptionRegistry(
+                        properties, new SimpleMeterRegistry(), shutdownCoordinator);
+        interceptor =
+                new StompAuthChannelInterceptor(
+                        jwtService, authorizationService, registry, new SimpleMeterRegistry());
         channel = (message, timeout) -> true;
         principal = new JwtService.UserPrincipal("user-1", "operator", "org-1");
-        when(jwtService.validateAndExtractPrincipal("valid-token")).thenReturn(Optional.of(principal));
+        when(jwtService.validateAndExtractPrincipal("valid-token"))
+                .thenReturn(Optional.of(principal));
         when(authorizationService.authorize(
-            any(),
-            eq("project-a"),
-            eq(ProjectAuthorizationService.Permission.READ)
-        )).thenReturn(new ProjectAuthorizationService.AuthorizationDecision(true, ProjectAuthorizationService.Failure.NONE));
+                        any(), eq("project-a"), eq(ProjectAuthorizationService.Permission.READ)))
+                .thenReturn(
+                        new ProjectAuthorizationService.AuthorizationDecision(
+                                true, ProjectAuthorizationService.Failure.NONE));
     }
 
     @Test
     void rejectsConnectWithoutBearerToken() {
-        assertThrows(AccessDeniedException.class, () -> interceptor.preSend(connect("session-1", null), channel));
+        assertThrows(
+                AccessDeniedException.class,
+                () -> interceptor.preSend(connect("session-1", null), channel));
         assertEquals(0, registry.activeSessionCount());
     }
 
@@ -73,9 +73,8 @@ class StompAuthChannelInterceptorTest {
         when(jwtService.validateAndExtractPrincipal("expired-token")).thenReturn(Optional.empty());
 
         assertThrows(
-            AccessDeniedException.class,
-            () -> interceptor.preSend(connect("session-1", "expired-token"), channel)
-        );
+                AccessDeniedException.class,
+                () -> interceptor.preSend(connect("session-1", "expired-token"), channel));
         assertEquals(0, registry.activeSessionCount());
     }
 
@@ -84,12 +83,17 @@ class StompAuthChannelInterceptorTest {
         authenticate("session-1");
 
         assertThrows(
-            AccessDeniedException.class,
-            () -> interceptor.preSend(
-                subscribe("session-1", "sub-1", "/topic/projects/project-a/livetail", null, null, null),
-                channel
-            )
-        );
+                AccessDeniedException.class,
+                () ->
+                        interceptor.preSend(
+                                subscribe(
+                                        "session-1",
+                                        "sub-1",
+                                        "/topic/projects/project-a/livetail",
+                                        null,
+                                        null,
+                                        null),
+                                channel));
         assertEquals(0, registry.subscriptionCount("session-1"));
     }
 
@@ -97,23 +101,35 @@ class StompAuthChannelInterceptorTest {
     void rejectsForeignProjectAndAllowsViewerReadWhenAuthorizationDecidesSo() {
         authenticate("session-1");
         when(authorizationService.authorize(
-            any(),
-            eq("foreign-project"),
-            eq(ProjectAuthorizationService.Permission.READ)
-        )).thenReturn(new ProjectAuthorizationService.AuthorizationDecision(false, ProjectAuthorizationService.Failure.FORBIDDEN));
+                        any(),
+                        eq("foreign-project"),
+                        eq(ProjectAuthorizationService.Permission.READ)))
+                .thenReturn(
+                        new ProjectAuthorizationService.AuthorizationDecision(
+                                false, ProjectAuthorizationService.Failure.FORBIDDEN));
 
         assertThrows(
-            AccessDeniedException.class,
-            () -> interceptor.preSend(
-                subscribe("session-1", "sub-1", "/user/queue/projects/foreign-project/livetail", null, null, null),
-                channel
-            )
-        );
+                AccessDeniedException.class,
+                () ->
+                        interceptor.preSend(
+                                subscribe(
+                                        "session-1",
+                                        "sub-1",
+                                        "/user/queue/projects/foreign-project/livetail",
+                                        null,
+                                        null,
+                                        null),
+                                channel));
 
         interceptor.preSend(
-            subscribe("session-1", "sub-2", "/user/queue/projects/project-a/livetail", "ERROR", "payments", "prod"),
-            channel
-        );
+                subscribe(
+                        "session-1",
+                        "sub-2",
+                        "/user/queue/projects/project-a/livetail",
+                        "ERROR",
+                        "payments",
+                        "prod"),
+                channel);
         assertEquals(1, registry.subscriptionCount("session-1"));
     }
 
@@ -121,17 +137,27 @@ class StompAuthChannelInterceptorTest {
     void enforcesDuplicateSubscriptionLimitAndCleansUpOnDisconnect() {
         authenticate("session-1");
         interceptor.preSend(
-            subscribe("session-1", "sub-1", "/user/queue/projects/project-a/livetail", null, null, null),
-            channel
-        );
+                subscribe(
+                        "session-1",
+                        "sub-1",
+                        "/user/queue/projects/project-a/livetail",
+                        null,
+                        null,
+                        null),
+                channel);
 
         assertThrows(
-            AccessDeniedException.class,
-            () -> interceptor.preSend(
-                subscribe("session-1", "sub-2", "/user/queue/projects/project-a/livetail", null, null, null),
-                channel
-            )
-        );
+                AccessDeniedException.class,
+                () ->
+                        interceptor.preSend(
+                                subscribe(
+                                        "session-1",
+                                        "sub-2",
+                                        "/user/queue/projects/project-a/livetail",
+                                        null,
+                                        null,
+                                        null),
+                                channel));
 
         StompHeaderAccessor disconnect = StompHeaderAccessor.create(StompCommand.DISCONNECT);
         disconnect.setSessionId("session-1");
@@ -145,12 +171,17 @@ class StompAuthChannelInterceptorTest {
         authenticate("session-1");
 
         assertThrows(
-            AccessDeniedException.class,
-            () -> interceptor.preSend(
-                subscribe("session-1", "sub-1", "/user/queue/projects/project-a/livetail", "NOTICE", null, null),
-                channel
-            )
-        );
+                AccessDeniedException.class,
+                () ->
+                        interceptor.preSend(
+                                subscribe(
+                                        "session-1",
+                                        "sub-1",
+                                        "/user/queue/projects/project-a/livetail",
+                                        "NOTICE",
+                                        null,
+                                        null),
+                                channel));
         assertEquals(0, registry.subscriptionCount("session-1"));
     }
 
@@ -164,18 +195,18 @@ class StompAuthChannelInterceptorTest {
         if (token != null) {
             accessor.addNativeHeader("Authorization", "Bearer " + token);
         }
-        accessor.setSessionAttributes(Map.of(LiveTailHandshakeInterceptor.REMOTE_ADDRESS_ATTRIBUTE, "10.0.0.1"));
+        accessor.setSessionAttributes(
+                Map.of(LiveTailHandshakeInterceptor.REMOTE_ADDRESS_ATTRIBUTE, "10.0.0.1"));
         return message(accessor);
     }
 
     private Message<?> subscribe(
-        String sessionId,
-        String subscriptionId,
-        String destination,
-        String level,
-        String service,
-        String environment
-    ) {
+            String sessionId,
+            String subscriptionId,
+            String destination,
+            String level,
+            String service,
+            String environment) {
         StompHeaderAccessor accessor = StompHeaderAccessor.create(StompCommand.SUBSCRIBE);
         accessor.setSessionId(sessionId);
         accessor.setUser(new UsernamePasswordAuthenticationToken(principal, null, List.of()));

@@ -1,19 +1,17 @@
 package com.example.logmonitor.alerting.domain;
 
+import java.time.Instant;
+import java.util.List;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 
-import java.time.Instant;
-import java.util.List;
-
 @Document(collection = "alert_rules")
 @CompoundIndex(name = "idx_alert_rules_project_enabled", def = "{'project_id': 1, 'enabled': 1}")
 public class AlertRule {
 
-    @Id
-    private String id;
+    @Id private String id;
 
     @Field("name")
     private String name;
@@ -56,9 +54,21 @@ public class AlertRule {
 
     public AlertRule() {}
 
-    public AlertRule(String id, String name, String projectId, boolean enabled, String environment, String service,
-                     List<String> levels, List<String> eventTypes, long windowSeconds, long threshold,
-                     long cooldownSeconds, Instant cooldownUntil, Instant createdAt, Instant updatedAt) {
+    public AlertRule(
+            String id,
+            String name,
+            String projectId,
+            boolean enabled,
+            String environment,
+            String service,
+            List<String> levels,
+            List<String> eventTypes,
+            long windowSeconds,
+            long threshold,
+            long cooldownSeconds,
+            Instant cooldownUntil,
+            Instant createdAt,
+            Instant updatedAt) {
         this.id = id;
         this.name = name;
         this.projectId = projectId;
@@ -75,45 +85,115 @@ public class AlertRule {
         this.updatedAt = updatedAt;
     }
 
-    public String getId() { return id; }
-    public void setId(String id) { this.id = id; }
+    public String getId() {
+        return id;
+    }
 
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
+    public void setId(String id) {
+        this.id = id;
+    }
 
-    public String getProjectId() { return projectId; }
-    public void setProjectId(String projectId) { this.projectId = projectId; }
+    public String getName() {
+        return name;
+    }
 
-    public boolean isEnabled() { return enabled; }
-    public void setEnabled(boolean enabled) { this.enabled = enabled; }
+    public void setName(String name) {
+        this.name = name;
+    }
 
-    public String getEnvironment() { return environment; }
-    public void setEnvironment(String environment) { this.environment = environment; }
+    public String getProjectId() {
+        return projectId;
+    }
 
-    public String getService() { return service; }
-    public void setService(String service) { this.service = service; }
+    public void setProjectId(String projectId) {
+        this.projectId = projectId;
+    }
 
-    public List<String> getLevels() { return levels; }
-    public void setLevels(List<String> levels) { this.levels = levels; }
+    public boolean isEnabled() {
+        return enabled;
+    }
 
-    public List<String> getEventTypes() { return eventTypes; }
-    public void setEventTypes(List<String> eventTypes) { this.eventTypes = eventTypes; }
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
 
-    public long getWindowSeconds() { return windowSeconds; }
-    public void setWindowSeconds(long windowSeconds) { this.windowSeconds = windowSeconds; }
+    public String getEnvironment() {
+        return environment;
+    }
 
-    public long getThreshold() { return threshold; }
-    public void setThreshold(long threshold) { this.threshold = threshold; }
+    public void setEnvironment(String environment) {
+        this.environment = environment;
+    }
 
-    public long getCooldownSeconds() { return cooldownSeconds; }
-    public void setCooldownSeconds(long cooldownSeconds) { this.cooldownSeconds = cooldownSeconds; }
+    public String getService() {
+        return service;
+    }
 
-    public Instant getCooldownUntil() { return cooldownUntil; }
-    public void setCooldownUntil(Instant cooldownUntil) { this.cooldownUntil = cooldownUntil; }
+    public void setService(String service) {
+        this.service = service;
+    }
 
-    public Instant getCreatedAt() { return createdAt; }
-    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+    public List<String> getLevels() {
+        return levels;
+    }
 
-    public Instant getUpdatedAt() { return updatedAt; }
-    public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+    public void setLevels(List<String> levels) {
+        this.levels = levels;
+    }
+
+    public List<String> getEventTypes() {
+        return eventTypes;
+    }
+
+    public void setEventTypes(List<String> eventTypes) {
+        this.eventTypes = eventTypes;
+    }
+
+    public long getWindowSeconds() {
+        return windowSeconds;
+    }
+
+    public void setWindowSeconds(long windowSeconds) {
+        this.windowSeconds = windowSeconds;
+    }
+
+    public long getThreshold() {
+        return threshold;
+    }
+
+    public void setThreshold(long threshold) {
+        this.threshold = threshold;
+    }
+
+    public long getCooldownSeconds() {
+        return cooldownSeconds;
+    }
+
+    public void setCooldownSeconds(long cooldownSeconds) {
+        this.cooldownSeconds = cooldownSeconds;
+    }
+
+    public Instant getCooldownUntil() {
+        return cooldownUntil;
+    }
+
+    public void setCooldownUntil(Instant cooldownUntil) {
+        this.cooldownUntil = cooldownUntil;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(Instant updatedAt) {
+        this.updatedAt = updatedAt;
+    }
 }

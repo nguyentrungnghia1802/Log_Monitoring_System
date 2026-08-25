@@ -1,18 +1,17 @@
 package com.example.logmonitor.ingestion.infrastructure;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.example.logmonitor.ingestion.api.IngestionRequest;
 import com.example.logmonitor.ingestion.domain.LogEvent;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.Test;
-
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 class IngestionQueueTest {
 
@@ -46,14 +45,18 @@ class IngestionQueueTest {
         CountDownLatch start = new CountDownLatch(1);
         ExecutorService executor = Executors.newFixedThreadPool(2);
 
-        Future<Boolean> batchResult = executor.submit(() -> {
-            start.await();
-            return queue.offerAll(List.of(first, second));
-        });
-        Future<Boolean> singleResult = executor.submit(() -> {
-            start.await();
-            return queue.offer(single);
-        });
+        Future<Boolean> batchResult =
+                executor.submit(
+                        () -> {
+                            start.await();
+                            return queue.offerAll(List.of(first, second));
+                        });
+        Future<Boolean> singleResult =
+                executor.submit(
+                        () -> {
+                            start.await();
+                            return queue.offer(single);
+                        });
         start.countDown();
 
         boolean batchAccepted = batchResult.get(2, TimeUnit.SECONDS);
@@ -89,9 +92,10 @@ class IngestionQueueTest {
     }
 
     private LogEvent createEvent(String message) {
-        IngestionRequest request = new IngestionRequest(
-            null, null, "INFO", "service", "dev", "LOG", message, null, null, null, null, null
-        );
+        IngestionRequest request =
+                new IngestionRequest(
+                        null, null, "INFO", "service", "dev", "LOG", message, null, null, null,
+                        null, null);
         return LogEvent.of(request, "org", "proj", "key");
     }
 }

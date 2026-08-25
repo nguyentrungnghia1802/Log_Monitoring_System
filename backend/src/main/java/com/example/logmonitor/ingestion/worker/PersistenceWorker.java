@@ -10,11 +10,6 @@ import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -22,6 +17,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 @Component
 public class PersistenceWorker {
@@ -47,15 +46,14 @@ public class PersistenceWorker {
     private ExecutorService executorService;
 
     public PersistenceWorker(
-        IngestionQueue ingestionQueue,
-        LogEventPersistenceService persistenceService,
-        @Value("${ingestion.workers:4}") int workerCount,
-        @Value("${ingestion.batch.max-size:500}") int batchMaxSize,
-        @Value("${ingestion.batch.max-wait-ms:500}") long maxWaitMs,
-        @Value("${shutdown.timeout-ms:5000}") long shutdownTimeoutMs,
-        SensitiveDataRedactor redactor,
-        MeterRegistry meterRegistry
-    ) {
+            IngestionQueue ingestionQueue,
+            LogEventPersistenceService persistenceService,
+            @Value("${ingestion.workers:4}") int workerCount,
+            @Value("${ingestion.batch.max-size:500}") int batchMaxSize,
+            @Value("${ingestion.batch.max-wait-ms:500}") long maxWaitMs,
+            @Value("${shutdown.timeout-ms:5000}") long shutdownTimeoutMs,
+            SensitiveDataRedactor redactor,
+            MeterRegistry meterRegistry) {
         this.ingestionQueue = ingestionQueue;
         this.persistenceService = persistenceService;
         this.workerCount = workerCount;
@@ -63,37 +61,49 @@ public class PersistenceWorker {
         this.maxWaitMs = maxWaitMs;
         this.shutdownTimeoutMs = Math.max(1, shutdownTimeoutMs);
         this.redactor = redactor;
-        this.failedBatchCounter = Counter.builder("ingestion.worker.persistence.failed_batches")
-            .description("Batches rejected after persistence retry exhaustion")
-            .register(meterRegistry);
-        this.failedEventCounter = Counter.builder("ingestion.worker.persistence.failed_events")
-            .description("Events in batches rejected after persistence retry exhaustion")
-            .register(meterRegistry);
-        this.shutdownRemainingEventCounter = Counter.builder("ingestion.worker.shutdown.remaining_events")
-            .description("Events observed in the ingestion queue at worker shutdown")
-            .register(meterRegistry);
-        this.shutdownUnfinishedEventCounter = Counter.builder("ingestion.worker.shutdown.unfinished_events")
-            .description("Events still queued after the graceful shutdown deadline")
-            .register(meterRegistry);
+        this.failedBatchCounter =
+                Counter.builder("ingestion.worker.persistence.failed_batches")
+                        .description("Batches rejected after persistence retry exhaustion")
+                        .register(meterRegistry);
+        this.failedEventCounter =
+                Counter.builder("ingestion.worker.persistence.failed_events")
+                        .description(
+                                "Events in batches rejected after persistence retry exhaustion")
+                        .register(meterRegistry);
+        this.shutdownRemainingEventCounter =
+                Counter.builder("ingestion.worker.shutdown.remaining_events")
+                        .description("Events observed in the ingestion queue at worker shutdown")
+                        .register(meterRegistry);
+        this.shutdownUnfinishedEventCounter =
+                Counter.builder("ingestion.worker.shutdown.unfinished_events")
+                        .description("Events still queued after the graceful shutdown deadline")
+                        .register(meterRegistry);
         Gauge.builder("ingestion.worker.active", activeWorkers, AtomicInteger::get)
-            .description("Number of ingestion persistence workers currently executing")
-            .register(meterRegistry);
-        this.batchSizeSummary = DistributionSummary.builder("ingestion.batch.size")
-            .baseUnit("events")
-            .description("Distribution of event counts handled by persistence batches")
-            .register(meterRegistry);
-        Gauge.builder("ingestion.worker.shutdown.queue_depth", shutdownQueueDepth, AtomicInteger::get)
-            .description("Queue depth observed when graceful worker shutdown began")
-            .register(meterRegistry);
+                .description("Number of ingestion persistence workers currently executing")
+                .register(meterRegistry);
+        this.batchSizeSummary =
+                DistributionSummary.builder("ingestion.batch.size")
+                        .baseUnit("events")
+                        .description("Distribution of event counts handled by persistence batches")
+                        .register(meterRegistry);
+        Gauge.builder(
+                        "ingestion.worker.shutdown.queue_depth",
+                        shutdownQueueDepth,
+                        AtomicInteger::get)
+                .description("Queue depth observed when graceful worker shutdown began")
+                .register(meterRegistry);
     }
 
     @PostConstruct
     public void start() {
-        executorService = Executors.newFixedThreadPool(workerCount, runnable -> {
-            Thread thread = new Thread(runnable, "ingestion-worker-");
-            thread.setDaemon(false);
-            return thread;
-        });
+        executorService =
+                Executors.newFixedThreadPool(
+                        workerCount,
+                        runnable -> {
+                            Thread thread = new Thread(runnable, "ingestion-worker-");
+                            thread.setDaemon(false);
+                            return thread;
+                        });
 
         for (int i = 0; i < workerCount; i++) {
             executorService.submit(this::runLoop);
@@ -112,13 +122,17 @@ public class PersistenceWorker {
             shutdownRemainingEventCounter.increment(queuedAtShutdown);
         }
         running = false;
-        long shutdownDeadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(shutdownTimeoutMs);
+        long shutdownDeadline =
+                System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(shutdownTimeoutMs);
 
         if (executorService != null) {
             executorService.shutdown();
             long remainingNanos = shutdownDeadline - System.nanoTime();
-            if (remainingNanos > 0 && !executorService.awaitTermination(remainingNanos, TimeUnit.NANOSECONDS)) {
-                log.warn("Persistence workers exceeded shutdown deadline of {} ms; interrupting workers", shutdownTimeoutMs);
+            if (remainingNanos > 0
+                    && !executorService.awaitTermination(remainingNanos, TimeUnit.NANOSECONDS)) {
+                log.warn(
+                        "Persistence workers exceeded shutdown deadline of {} ms; interrupting workers",
+                        shutdownTimeoutMs);
                 executorService.shutdownNow();
             }
         }
@@ -130,11 +144,10 @@ public class PersistenceWorker {
             shutdownUnfinishedEventCounter.increment(remainingQueueDepth);
         }
         log.info(
-            "Completed graceful drain of ingestion queue: queuedAtShutdown={} drainedEvents={} remainingQueueDepth={}",
-            queuedAtShutdown,
-            drainedEvents,
-            remainingQueueDepth
-        );
+                "Completed graceful drain of ingestion queue: queuedAtShutdown={} drainedEvents={} remainingQueueDepth={}",
+                queuedAtShutdown,
+                drainedEvents,
+                remainingQueueDepth);
     }
 
     private int drainRemainingEvents(long shutdownDeadline) {
@@ -154,7 +167,9 @@ public class PersistenceWorker {
                 tryPersist(List.copyOf(remaining));
                 drainedEvents += remaining.size();
             } else {
-                log.warn("Shutdown deadline reached before flushing partial batch of {} events", remaining.size());
+                log.warn(
+                        "Shutdown deadline reached before flushing partial batch of {} events",
+                        remaining.size());
             }
         }
         return drainedEvents;
@@ -198,10 +213,9 @@ public class PersistenceWorker {
                     break;
                 } catch (Exception ex) {
                     log.error(
-                        "Unexpected error in worker loop: type={} message={}",
-                        ex.getClass().getSimpleName(),
-                        redactor.redactText(ex.getMessage())
-                    );
+                            "Unexpected error in worker loop: type={} message={}",
+                            ex.getClass().getSimpleName(),
+                            redactor.redactText(ex.getMessage()));
                 }
             }
         } finally {
@@ -221,11 +235,10 @@ public class PersistenceWorker {
             failedBatchCounter.increment();
             failedEventCounter.increment(batch.size());
             log.error(
-                "Failed to persist batch of size {}: type={} message={}",
-                batch.size(),
-                ex.getClass().getSimpleName(),
-                redactor.redactText(ex.getMessage())
-            );
+                    "Failed to persist batch of size {}: type={} message={}",
+                    batch.size(),
+                    ex.getClass().getSimpleName(),
+                    redactor.redactText(ex.getMessage()));
         }
     }
 }

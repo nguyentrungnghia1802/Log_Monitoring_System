@@ -1,23 +1,23 @@
 package com.example.logmonitor.project.domain;
 
 import jakarta.annotation.PostConstruct;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
 @Service
 public class RetentionPolicyResolver {
 
     public static final long DEFAULT_RETENTION_SECONDS = 7 * 24 * 3600L; // 7 days
-    public static final long DEBUG_RETENTION_SECONDS = 3 * 24 * 3600L;   // 3 days
-    public static final long INFO_RETENTION_SECONDS = 7 * 24 * 3600L;    // 7 days
-    public static final long WARN_RETENTION_SECONDS = 14 * 24 * 3600L;   // 14 days
-    public static final long ERROR_RETENTION_SECONDS = 30 * 24 * 3600L;  // 30 days
+    public static final long DEBUG_RETENTION_SECONDS = 3 * 24 * 3600L; // 3 days
+    public static final long INFO_RETENTION_SECONDS = 7 * 24 * 3600L; // 7 days
+    public static final long WARN_RETENTION_SECONDS = 14 * 24 * 3600L; // 14 days
+    public static final long ERROR_RETENTION_SECONDS = 30 * 24 * 3600L; // 30 days
 
     private final Map<String, Long> customProjectDefaults = new ConcurrentHashMap<>();
-    private final Map<String, Project.RetentionPolicy> customProjectPolicies = new ConcurrentHashMap<>();
+    private final Map<String, Project.RetentionPolicy> customProjectPolicies =
+            new ConcurrentHashMap<>();
     private final ProjectRepository projectRepository;
 
     public RetentionPolicyResolver() {
@@ -34,20 +34,24 @@ public class RetentionPolicyResolver {
         if (projectRepository == null) {
             return;
         }
-        projectRepository.findAll().forEach(project -> configureProject(
-            project.getId(),
-            project.getRetention().getDefaultDays(),
-            project.getRetention().getLevelOverrides()
-        ));
+        projectRepository
+                .findAll()
+                .forEach(
+                        project ->
+                                configureProject(
+                                        project.getId(),
+                                        project.getRetention().getDefaultDays(),
+                                        project.getRetention().getLevelOverrides()));
     }
 
     public long resolveRetentionSeconds(String projectId, String level) {
         Project.RetentionPolicy projectPolicy = customProjectPolicies.get(projectId);
         if (projectPolicy != null) {
             String normalizedLevel = level == null ? null : level.trim().toUpperCase();
-            Integer overrideDays = normalizedLevel == null
-                ? null
-                : projectPolicy.getLevelOverrides().get(normalizedLevel);
+            Integer overrideDays =
+                    normalizedLevel == null
+                            ? null
+                            : projectPolicy.getLevelOverrides().get(normalizedLevel);
             long days = overrideDays == null ? projectPolicy.getDefaultDays() : overrideDays;
             return days * 24 * 3600L;
         }
@@ -72,11 +76,13 @@ public class RetentionPolicyResolver {
         }
     }
 
-    public void configureProject(String projectId, int defaultDays, Map<String, Integer> levelOverrides) {
+    public void configureProject(
+            String projectId, int defaultDays, Map<String, Integer> levelOverrides) {
         if (projectId == null || projectId.isBlank()) {
             return;
         }
-        customProjectPolicies.put(projectId, new Project.RetentionPolicy(defaultDays, levelOverrides));
+        customProjectPolicies.put(
+                projectId, new Project.RetentionPolicy(defaultDays, levelOverrides));
     }
 
     public long getProjectDefault(String projectId) {

@@ -7,16 +7,11 @@ import com.example.logmonitor.alerting.domain.AlertRuleRepository;
 import com.example.logmonitor.audit.application.AuditService;
 import com.example.logmonitor.common.security.SensitiveDataRedactor;
 import com.example.logmonitor.lifecycle.GracefulShutdownCoordinator;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.MeterRegistry;
 import com.example.logmonitor.notification.domain.AlertNotification;
 import com.example.logmonitor.notification.domain.AlertNotificationSender;
 import com.example.logmonitor.persistence.LogEventDocument;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.query.Criteria;
-import org.springframework.data.mongodb.core.query.Query;
-import org.springframework.stereotype.Service;
-
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -24,6 +19,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.stereotype.Service;
 
 @Service
 public class AlertService {
@@ -37,7 +36,8 @@ public class AlertService {
     private static final long MIN_COOLDOWN_SECONDS = 1;
     private static final long MAX_COOLDOWN_SECONDS = 604_800;
     private static final int MAX_PROVIDER_ERROR_LENGTH = 240;
-    private static final Set<String> ALLOWED_LEVELS = Set.of("TRACE", "DEBUG", "INFO", "WARN", "ERROR", "FATAL");
+    private static final Set<String> ALLOWED_LEVELS =
+            Set.of("TRACE", "DEBUG", "INFO", "WARN", "ERROR", "FATAL");
 
     private final AlertRuleRepository ruleRepository;
     private final AlertOccurrenceRepository occurrenceRepository;
@@ -53,15 +53,14 @@ public class AlertService {
     private final Counter deliveryRetryCounter;
 
     public AlertService(
-        AlertRuleRepository ruleRepository,
-        AlertOccurrenceRepository occurrenceRepository,
-        MongoTemplate mongoTemplate,
-        AlertNotificationSender notificationSender,
-        AuditService auditService,
-        SensitiveDataRedactor redactor,
-        GracefulShutdownCoordinator shutdownCoordinator,
-        MeterRegistry meterRegistry
-    ) {
+            AlertRuleRepository ruleRepository,
+            AlertOccurrenceRepository occurrenceRepository,
+            MongoTemplate mongoTemplate,
+            AlertNotificationSender notificationSender,
+            AuditService auditService,
+            SensitiveDataRedactor redactor,
+            GracefulShutdownCoordinator shutdownCoordinator,
+            MeterRegistry meterRegistry) {
         this.ruleRepository = ruleRepository;
         this.occurrenceRepository = occurrenceRepository;
         this.mongoTemplate = mongoTemplate;
@@ -69,21 +68,26 @@ public class AlertService {
         this.auditService = auditService;
         this.redactor = redactor;
         this.shutdownCoordinator = shutdownCoordinator;
-        this.evaluationCounter = Counter.builder("alert.evaluations")
-            .description("Alert rules evaluated against a project window")
-            .register(meterRegistry);
-        this.triggeredCounter = Counter.builder("alert.triggered")
-            .description("Alert occurrences triggered after threshold evaluation")
-            .register(meterRegistry);
-        this.deliverySuccessCounter = Counter.builder("alert.delivery.success")
-            .description("Alert notifications delivered successfully")
-            .register(meterRegistry);
-        this.deliveryFailureCounter = Counter.builder("alert.delivery.failure")
-            .description("Alert notifications that failed delivery")
-            .register(meterRegistry);
-        this.deliveryRetryCounter = Counter.builder("alert.delivery.retry")
-            .description("Operator-requested alert notification retries")
-            .register(meterRegistry);
+        this.evaluationCounter =
+                Counter.builder("alert.evaluations")
+                        .description("Alert rules evaluated against a project window")
+                        .register(meterRegistry);
+        this.triggeredCounter =
+                Counter.builder("alert.triggered")
+                        .description("Alert occurrences triggered after threshold evaluation")
+                        .register(meterRegistry);
+        this.deliverySuccessCounter =
+                Counter.builder("alert.delivery.success")
+                        .description("Alert notifications delivered successfully")
+                        .register(meterRegistry);
+        this.deliveryFailureCounter =
+                Counter.builder("alert.delivery.failure")
+                        .description("Alert notifications that failed delivery")
+                        .register(meterRegistry);
+        this.deliveryRetryCounter =
+                Counter.builder("alert.delivery.retry")
+                        .description("Operator-requested alert notification retries")
+                        .register(meterRegistry);
     }
 
     public List<AlertRule> getRules(String projectId) {
@@ -104,40 +108,57 @@ public class AlertService {
     }
 
     public Optional<AlertRule> updateRule(String projectId, String ruleId, AlertRule updated) {
-        return ruleRepository.findByIdAndProjectId(ruleId, projectId).map(rule -> {
-            if (updated.getName() != null) rule.setName(updated.getName());
-            if (updated.getEnvironment() != null) rule.setEnvironment(updated.getEnvironment());
-            if (updated.getService() != null) rule.setService(updated.getService());
-            if (updated.getLevels() != null) rule.setLevels(updated.getLevels());
-            if (updated.getEventTypes() != null) rule.setEventTypes(updated.getEventTypes());
-            if (updated.getWindowSeconds() > 0) rule.setWindowSeconds(updated.getWindowSeconds());
-            if (updated.getThreshold() > 0) rule.setThreshold(updated.getThreshold());
-            if (updated.getCooldownSeconds() > 0) rule.setCooldownSeconds(updated.getCooldownSeconds());
-            if (updated.getWindowSeconds() < 0 || updated.getThreshold() < 0 || updated.getCooldownSeconds() < 0) {
-                throw validation("INVALID_ALERT_RULE_RANGE", "Window, threshold, and cooldown cannot be negative");
-            }
-            normalizeAndValidate(rule);
-            ensureUniqueName(projectId, rule.getName(), ruleId);
-            rule.setUpdatedAt(Instant.now());
-            return ruleRepository.save(rule);
-        });
+        return ruleRepository
+                .findByIdAndProjectId(ruleId, projectId)
+                .map(
+                        rule -> {
+                            if (updated.getName() != null) rule.setName(updated.getName());
+                            if (updated.getEnvironment() != null)
+                                rule.setEnvironment(updated.getEnvironment());
+                            if (updated.getService() != null) rule.setService(updated.getService());
+                            if (updated.getLevels() != null) rule.setLevels(updated.getLevels());
+                            if (updated.getEventTypes() != null)
+                                rule.setEventTypes(updated.getEventTypes());
+                            if (updated.getWindowSeconds() > 0)
+                                rule.setWindowSeconds(updated.getWindowSeconds());
+                            if (updated.getThreshold() > 0)
+                                rule.setThreshold(updated.getThreshold());
+                            if (updated.getCooldownSeconds() > 0)
+                                rule.setCooldownSeconds(updated.getCooldownSeconds());
+                            if (updated.getWindowSeconds() < 0
+                                    || updated.getThreshold() < 0
+                                    || updated.getCooldownSeconds() < 0) {
+                                throw validation(
+                                        "INVALID_ALERT_RULE_RANGE",
+                                        "Window, threshold, and cooldown cannot be negative");
+                            }
+                            normalizeAndValidate(rule);
+                            ensureUniqueName(projectId, rule.getName(), ruleId);
+                            rule.setUpdatedAt(Instant.now());
+                            return ruleRepository.save(rule);
+                        });
     }
 
     public Optional<AlertRule> setRuleEnabled(String projectId, String ruleId, boolean enabled) {
-        return ruleRepository.findByIdAndProjectId(ruleId, projectId).map(rule -> {
-            rule.setEnabled(enabled);
-            rule.setUpdatedAt(Instant.now());
-            return ruleRepository.save(rule);
-        });
+        return ruleRepository
+                .findByIdAndProjectId(ruleId, projectId)
+                .map(
+                        rule -> {
+                            rule.setEnabled(enabled);
+                            rule.setUpdatedAt(Instant.now());
+                            return ruleRepository.save(rule);
+                        });
     }
 
     public boolean deleteRule(String projectId, String ruleId) {
-        return ruleRepository.findByIdAndProjectId(ruleId, projectId)
-            .map(rule -> {
-                ruleRepository.delete(rule);
-                return true;
-            })
-            .orElse(false);
+        return ruleRepository
+                .findByIdAndProjectId(ruleId, projectId)
+                .map(
+                        rule -> {
+                            ruleRepository.delete(rule);
+                            return true;
+                        })
+                .orElse(false);
     }
 
     public void evaluateRulesForProject(String projectId) {
@@ -151,8 +172,13 @@ public class AlertService {
             }
 
             Instant windowStart = now.minusSeconds(rule.getWindowSeconds());
-            Query query = new Query(Criteria.where("project_id").is(projectId)
-                .and("timestamp").gte(windowStart).lte(now));
+            Query query =
+                    new Query(
+                            Criteria.where("project_id")
+                                    .is(projectId)
+                                    .and("timestamp")
+                                    .gte(windowStart)
+                                    .lte(now));
 
             if (rule.getEnvironment() != null && !rule.getEnvironment().isBlank()) {
                 query.addCriteria(Criteria.where("environment").is(rule.getEnvironment()));
@@ -175,7 +201,8 @@ public class AlertService {
         }
     }
 
-    private void triggerAlert(AlertRule rule, long observedValue, Instant windowStart, Instant windowEnd) {
+    private void triggerAlert(
+            AlertRule rule, long observedValue, Instant windowStart, Instant windowEnd) {
         Instant now = Instant.now();
         triggeredCounter.increment();
 
@@ -199,38 +226,37 @@ public class AlertService {
         dispatchNotification(saved, rule);
     }
 
-    public AlertNotificationSender.NotificationResult dispatchNotification(AlertOccurrence occurrence, AlertRule rule) {
-        AlertNotification notification = new AlertNotification(
-            occurrence.getId(),
-            occurrence.getRuleId(),
-            occurrence.getRuleName(),
-            occurrence.getProjectId(),
-            rule != null ? rule.getEnvironment() : null,
-            rule != null ? rule.getService() : null,
-            occurrence.getObservedValue(),
-            occurrence.getThreshold(),
-            occurrence.getTriggeredAt()
-        );
+    public AlertNotificationSender.NotificationResult dispatchNotification(
+            AlertOccurrence occurrence, AlertRule rule) {
+        AlertNotification notification =
+                new AlertNotification(
+                        occurrence.getId(),
+                        occurrence.getRuleId(),
+                        occurrence.getRuleName(),
+                        occurrence.getProjectId(),
+                        rule != null ? rule.getEnvironment() : null,
+                        rule != null ? rule.getService() : null,
+                        occurrence.getObservedValue(),
+                        occurrence.getThreshold(),
+                        occurrence.getTriggeredAt());
 
         occurrence.setAttemptCount(occurrence.getAttemptCount() + 1);
         occurrence.setLastAttemptAt(Instant.now());
 
         AlertNotificationSender.NotificationResult result;
         if (!shutdownCoordinator.isAcceptingTraffic()) {
-            result = new AlertNotificationSender.NotificationResult(
-                false,
-                "shutdown",
-                "Application is shutting down"
-            );
+            result =
+                    new AlertNotificationSender.NotificationResult(
+                            false, "shutdown", "Application is shutting down");
         } else {
             try {
                 result = notificationSender.send(notification);
             } catch (RuntimeException exception) {
-                result = new AlertNotificationSender.NotificationResult(
-                    false,
-                    notificationSender.getClass().getSimpleName(),
-                    exception.getMessage()
-                );
+                result =
+                        new AlertNotificationSender.NotificationResult(
+                                false,
+                                notificationSender.getClass().getSimpleName(),
+                                exception.getMessage());
             }
         }
 
@@ -248,16 +274,17 @@ public class AlertService {
             occurrence.setLastError(safeError);
         }
 
-        occurrence.addDeliveryAttempt(new AlertOccurrence.DeliveryAttempt(
-            occurrence.getAttemptCount(),
-            provider,
-            attemptedAt,
-            result.success() ? "DELIVERED" : "FAILED",
-            safeError
-        ));
+        occurrence.addDeliveryAttempt(
+                new AlertOccurrence.DeliveryAttempt(
+                        occurrence.getAttemptCount(),
+                        provider,
+                        attemptedAt,
+                        result.success() ? "DELIVERED" : "FAILED",
+                        safeError));
 
         occurrenceRepository.save(occurrence);
-        return new AlertNotificationSender.NotificationResult(result.success(), provider, safeError);
+        return new AlertNotificationSender.NotificationResult(
+                result.success(), provider, safeError);
     }
 
     public List<AlertOccurrence> getAlerts(String projectId) {
@@ -269,44 +296,58 @@ public class AlertService {
     }
 
     public Optional<AlertOccurrence> acknowledgeAlert(
-        String projectId,
-        String alertId,
-        String actor,
-        String organizationId
-    ) {
-        return occurrenceRepository.findByIdAndProjectId(alertId, projectId).map(occ -> {
-            if (!"ACKNOWLEDGED".equals(occ.getStatus())) {
-                occ.setStatus("ACKNOWLEDGED");
-                occ.setAcknowledgedAt(Instant.now());
-                occ.setAcknowledgedBy(actor);
-                occurrenceRepository.save(occ);
-                auditService.logAction(actor, organizationId, projectId, "ACKNOWLEDGE", "ALERT_OCCURRENCE",
-                    occ.getId(), "Alert occurrence acknowledged");
-            }
-            return occ;
-        });
+            String projectId, String alertId, String actor, String organizationId) {
+        return occurrenceRepository
+                .findByIdAndProjectId(alertId, projectId)
+                .map(
+                        occ -> {
+                            if (!"ACKNOWLEDGED".equals(occ.getStatus())) {
+                                occ.setStatus("ACKNOWLEDGED");
+                                occ.setAcknowledgedAt(Instant.now());
+                                occ.setAcknowledgedBy(actor);
+                                occurrenceRepository.save(occ);
+                                auditService.logAction(
+                                        actor,
+                                        organizationId,
+                                        projectId,
+                                        "ACKNOWLEDGE",
+                                        "ALERT_OCCURRENCE",
+                                        occ.getId(),
+                                        "Alert occurrence acknowledged");
+                            }
+                            return occ;
+                        });
     }
 
     public Optional<AlertOccurrence> retryNotification(
-        String projectId,
-        String alertId,
-        String actor,
-        String organizationId
-    ) {
-        return occurrenceRepository.findByIdAndProjectId(alertId, projectId).map(occ -> {
-            AlertRule rule = ruleRepository.findByIdAndProjectId(occ.getRuleId(), projectId).orElse(null);
-            deliveryRetryCounter.increment();
-            dispatchNotification(occ, rule);
-            auditService.logAction(actor, organizationId, projectId, "RETRY_NOTIFICATION", "ALERT_OCCURRENCE",
-                occ.getId(), "Alert notification delivery retried");
-            return occ;
-        });
+            String projectId, String alertId, String actor, String organizationId) {
+        return occurrenceRepository
+                .findByIdAndProjectId(alertId, projectId)
+                .map(
+                        occ -> {
+                            AlertRule rule =
+                                    ruleRepository
+                                            .findByIdAndProjectId(occ.getRuleId(), projectId)
+                                            .orElse(null);
+                            deliveryRetryCounter.increment();
+                            dispatchNotification(occ, rule);
+                            auditService.logAction(
+                                    actor,
+                                    organizationId,
+                                    projectId,
+                                    "RETRY_NOTIFICATION",
+                                    "ALERT_OCCURRENCE",
+                                    occ.getId(),
+                                    "Alert notification delivery retried");
+                            return occ;
+                        });
     }
 
     private void normalizeAndValidate(AlertRule rule) {
         String name = normalizeRequired(rule.getName());
         if (name == null || name.length() > MAX_NAME_LENGTH) {
-            throw validation("INVALID_ALERT_RULE_NAME", "Rule name must contain 1 to 120 characters");
+            throw validation(
+                    "INVALID_ALERT_RULE_NAME", "Rule name must contain 1 to 120 characters");
         }
         rule.setName(name);
         rule.setEnvironment(normalizeOptional(rule.getEnvironment(), "environment"));
@@ -314,32 +355,48 @@ public class AlertService {
         rule.setLevels(normalizeLevels(rule.getLevels()));
         rule.setEventTypes(normalizeFilterValues(rule.getEventTypes(), "event type"));
 
-        if (rule.getWindowSeconds() < MIN_WINDOW_SECONDS || rule.getWindowSeconds() > MAX_WINDOW_SECONDS) {
+        if (rule.getWindowSeconds() < MIN_WINDOW_SECONDS
+                || rule.getWindowSeconds() > MAX_WINDOW_SECONDS) {
             throw validation("INVALID_ALERT_WINDOW", "Window must be between 10 and 86400 seconds");
         }
         if (rule.getThreshold() < 1 || rule.getThreshold() > MAX_THRESHOLD) {
-            throw validation("INVALID_ALERT_THRESHOLD", "Threshold must be between 1 and 1000000 events");
+            throw validation(
+                    "INVALID_ALERT_THRESHOLD", "Threshold must be between 1 and 1000000 events");
         }
-        if (rule.getCooldownSeconds() < MIN_COOLDOWN_SECONDS || rule.getCooldownSeconds() > MAX_COOLDOWN_SECONDS) {
-            throw validation("INVALID_ALERT_COOLDOWN", "Cooldown must be between 1 and 604800 seconds");
+        if (rule.getCooldownSeconds() < MIN_COOLDOWN_SECONDS
+                || rule.getCooldownSeconds() > MAX_COOLDOWN_SECONDS) {
+            throw validation(
+                    "INVALID_ALERT_COOLDOWN", "Cooldown must be between 1 and 604800 seconds");
         }
     }
 
     private void ensureUniqueName(String projectId, String name, String currentRuleId) {
-        ruleRepository.findByProjectIdAndNameIgnoreCase(projectId, name)
-            .filter(existing -> currentRuleId == null || !currentRuleId.equals(existing.getId()))
-            .ifPresent(existing -> {
-                throw new AlertOperationException(AlertOperationException.Kind.CONFLICT,
-                    "ALERT_RULE_NAME_CONFLICT", "An alert rule with this name already exists in the project");
-            });
+        ruleRepository
+                .findByProjectIdAndNameIgnoreCase(projectId, name)
+                .filter(
+                        existing ->
+                                currentRuleId == null || !currentRuleId.equals(existing.getId()))
+                .ifPresent(
+                        existing -> {
+                            throw new AlertOperationException(
+                                    AlertOperationException.Kind.CONFLICT,
+                                    "ALERT_RULE_NAME_CONFLICT",
+                                    "An alert rule with this name already exists in the project");
+                        });
     }
 
     private List<String> normalizeLevels(List<String> levels) {
-        List<String> normalized = new ArrayList<>(normalizeFilterValues(levels, "level").stream()
-            .map(value -> value.toUpperCase(Locale.ROOT))
-            .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new)));
+        List<String> normalized =
+                new ArrayList<>(
+                        normalizeFilterValues(levels, "level").stream()
+                                .map(value -> value.toUpperCase(Locale.ROOT))
+                                .collect(
+                                        java.util.stream.Collectors.toCollection(
+                                                LinkedHashSet::new)));
         if (!ALLOWED_LEVELS.containsAll(normalized)) {
-            throw validation("INVALID_ALERT_LEVEL", "Levels must be TRACE, DEBUG, INFO, WARN, ERROR, or FATAL");
+            throw validation(
+                    "INVALID_ALERT_LEVEL",
+                    "Levels must be TRACE, DEBUG, INFO, WARN, ERROR, or FATAL");
         }
         return normalized;
     }
@@ -355,7 +412,9 @@ public class AlertService {
         for (String value : values) {
             String item = normalizeRequired(value);
             if (item == null || item.length() > MAX_FILTER_LENGTH) {
-                throw validation("INVALID_ALERT_FILTER", "Each " + label + " must contain 1 to 100 characters");
+                throw validation(
+                        "INVALID_ALERT_FILTER",
+                        "Each " + label + " must contain 1 to 100 characters");
             }
             normalized.add(item);
         }
@@ -365,7 +424,9 @@ public class AlertService {
     private String normalizeOptional(String value, String label) {
         String normalized = normalizeRequired(value);
         if (normalized != null && normalized.length() > MAX_FILTER_LENGTH) {
-            throw validation("INVALID_ALERT_FILTER", "Rule " + label + " must contain at most 100 characters");
+            throw validation(
+                    "INVALID_ALERT_FILTER",
+                    "Rule " + label + " must contain at most 100 characters");
         }
         return normalized;
     }
@@ -384,9 +445,10 @@ public class AlertService {
     }
 
     private String sanitizeProviderError(String error) {
-        String safe = redactor.redactText(error == null ? "Notification provider failed" : error)
-            .replaceAll("[\\r\\n\\t]+", " ")
-            .trim();
+        String safe =
+                redactor.redactText(error == null ? "Notification provider failed" : error)
+                        .replaceAll("[\\r\\n\\t]+", " ")
+                        .trim();
         if (safe.isEmpty()) {
             safe = "Notification provider failed";
         }

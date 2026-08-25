@@ -1,5 +1,10 @@
 package com.example.logmonitor.alerting.application;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
 import com.example.logmonitor.alerting.domain.AlertOccurrence;
 import com.example.logmonitor.alerting.domain.AlertOccurrenceRepository;
 import com.example.logmonitor.alerting.domain.AlertRule;
@@ -11,19 +16,13 @@ import com.example.logmonitor.lifecycle.GracefulShutdownCoordinator;
 import com.example.logmonitor.notification.domain.AlertNotificationSender;
 import com.example.logmonitor.persistence.LogEventDocument;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
 
 class AlertServiceTest {
 
@@ -46,23 +45,33 @@ class AlertServiceTest {
         shutdownCoordinator = mock(GracefulShutdownCoordinator.class);
         meterRegistry = new SimpleMeterRegistry();
         when(shutdownCoordinator.isAcceptingTraffic()).thenReturn(true);
-        when(occurrenceRepository.save(any(AlertOccurrence.class))).thenAnswer(invocation -> {
-            AlertOccurrence occurrence = invocation.getArgument(0);
-            if (occurrence.getId() == null) occurrence.setId("occ-1");
-            return occurrence;
-        });
-        alertService = new AlertService(ruleRepository, occurrenceRepository, mongoTemplate, notificationSender,
-            auditService, new SensitiveDataRedactor(new RedactionProperties()), shutdownCoordinator,
-            meterRegistry);
+        when(occurrenceRepository.save(any(AlertOccurrence.class)))
+                .thenAnswer(
+                        invocation -> {
+                            AlertOccurrence occurrence = invocation.getArgument(0);
+                            if (occurrence.getId() == null) occurrence.setId("occ-1");
+                            return occurrence;
+                        });
+        alertService =
+                new AlertService(
+                        ruleRepository,
+                        occurrenceRepository,
+                        mongoTemplate,
+                        notificationSender,
+                        auditService,
+                        new SensitiveDataRedactor(new RedactionProperties()),
+                        shutdownCoordinator,
+                        meterRegistry);
     }
 
     @Test
     void triggersAlertWhenThresholdReachedAndNotInCooldown() {
         AlertRule rule = validRule();
-        when(ruleRepository.findByProjectIdAndEnabled("demo-project", true)).thenReturn(List.of(rule));
+        when(ruleRepository.findByProjectIdAndEnabled("demo-project", true))
+                .thenReturn(List.of(rule));
         when(mongoTemplate.count(any(Query.class), eq(LogEventDocument.class))).thenReturn(5L);
         when(notificationSender.send(any()))
-            .thenReturn(new AlertNotificationSender.NotificationResult(true, "mock", null));
+                .thenReturn(new AlertNotificationSender.NotificationResult(true, "mock", null));
 
         alertService.evaluateRulesForProject("demo-project");
 
@@ -77,7 +86,8 @@ class AlertServiceTest {
     @Test
     void doesNotTriggerAlertBelowThreshold() {
         AlertRule rule = validRule();
-        when(ruleRepository.findByProjectIdAndEnabled("demo-project", true)).thenReturn(List.of(rule));
+        when(ruleRepository.findByProjectIdAndEnabled("demo-project", true))
+                .thenReturn(List.of(rule));
         when(mongoTemplate.count(any(Query.class), eq(LogEventDocument.class))).thenReturn(4L);
 
         alertService.evaluateRulesForProject("demo-project");
@@ -92,7 +102,8 @@ class AlertServiceTest {
     void suppressesAlertWhenInCooldown() {
         AlertRule rule = validRule();
         rule.setCooldownUntil(Instant.now().plusSeconds(200));
-        when(ruleRepository.findByProjectIdAndEnabled("demo-project", true)).thenReturn(List.of(rule));
+        when(ruleRepository.findByProjectIdAndEnabled("demo-project", true))
+                .thenReturn(List.of(rule));
 
         alertService.evaluateRulesForProject("demo-project");
 
@@ -104,10 +115,11 @@ class AlertServiceTest {
     void evaluatesAgainWhenCooldownHasExpired() {
         AlertRule rule = validRule();
         rule.setCooldownUntil(Instant.now().minusSeconds(1));
-        when(ruleRepository.findByProjectIdAndEnabled("demo-project", true)).thenReturn(List.of(rule));
+        when(ruleRepository.findByProjectIdAndEnabled("demo-project", true))
+                .thenReturn(List.of(rule));
         when(mongoTemplate.count(any(Query.class), eq(LogEventDocument.class))).thenReturn(5L);
         when(notificationSender.send(any()))
-            .thenReturn(new AlertNotificationSender.NotificationResult(true, "mock", null));
+                .thenReturn(new AlertNotificationSender.NotificationResult(true, "mock", null));
 
         alertService.evaluateRulesForProject("demo-project");
 
@@ -133,8 +145,10 @@ class AlertServiceTest {
         verify(ruleRepository).save(rule);
 
         rule.setWindowSeconds(9);
-        AlertOperationException exception = assertThrows(AlertOperationException.class,
-            () -> alertService.createRule("demo-project", rule));
+        AlertOperationException exception =
+                assertThrows(
+                        AlertOperationException.class,
+                        () -> alertService.createRule("demo-project", rule));
         assertEquals("INVALID_ALERT_WINDOW", exception.getCode());
     }
 
@@ -142,14 +156,20 @@ class AlertServiceTest {
     void rejectsUnknownLevelsAndDuplicateNamesWithinProject() {
         AlertRule invalid = validRule();
         invalid.setLevels(List.of("SEVERE"));
-        assertEquals("INVALID_ALERT_LEVEL", assertThrows(AlertOperationException.class,
-            () -> alertService.createRule("demo-project", invalid)).getCode());
+        assertEquals(
+                "INVALID_ALERT_LEVEL",
+                assertThrows(
+                                AlertOperationException.class,
+                                () -> alertService.createRule("demo-project", invalid))
+                        .getCode());
 
         AlertRule duplicate = validRule();
         when(ruleRepository.findByProjectIdAndNameIgnoreCase("demo-project", duplicate.getName()))
-            .thenReturn(Optional.of(validRule()));
-        AlertOperationException conflict = assertThrows(AlertOperationException.class,
-            () -> alertService.createRule("demo-project", duplicate));
+                .thenReturn(Optional.of(validRule()));
+        AlertOperationException conflict =
+                assertThrows(
+                        AlertOperationException.class,
+                        () -> alertService.createRule("demo-project", duplicate));
         assertEquals(AlertOperationException.Kind.CONFLICT, conflict.getKind());
         assertEquals("ALERT_RULE_NAME_CONFLICT", conflict.getCode());
     }
@@ -158,17 +178,25 @@ class AlertServiceTest {
     void acknowledgementRecordsActorTimeAndAuditOnce() {
         AlertOccurrence occurrence = occurrence();
         when(occurrenceRepository.findByIdAndProjectId("occ-1", "demo-project"))
-            .thenReturn(Optional.of(occurrence));
+                .thenReturn(Optional.of(occurrence));
 
-        AlertOccurrence acknowledged = alertService
-            .acknowledgeAlert("demo-project", "occ-1", "operator@example.com", "org-1")
-            .orElseThrow();
+        AlertOccurrence acknowledged =
+                alertService
+                        .acknowledgeAlert("demo-project", "occ-1", "operator@example.com", "org-1")
+                        .orElseThrow();
 
         assertEquals("ACKNOWLEDGED", acknowledged.getStatus());
         assertEquals("operator@example.com", acknowledged.getAcknowledgedBy());
         assertNotNull(acknowledged.getAcknowledgedAt());
-        verify(auditService).logAction("operator@example.com", "org-1", "demo-project", "ACKNOWLEDGE",
-            "ALERT_OCCURRENCE", "occ-1", "Alert occurrence acknowledged");
+        verify(auditService)
+                .logAction(
+                        "operator@example.com",
+                        "org-1",
+                        "demo-project",
+                        "ACKNOWLEDGE",
+                        "ALERT_OCCURRENCE",
+                        "occ-1",
+                        "Alert occurrence acknowledged");
 
         alertService.acknowledgeAlert("demo-project", "occ-1", "other@example.com", "org-1");
         verify(occurrenceRepository, times(1)).save(occurrence);
@@ -180,14 +208,18 @@ class AlertServiceTest {
         AlertOccurrence occurrence = occurrence();
         AlertRule rule = validRule();
         when(occurrenceRepository.findByIdAndProjectId("occ-1", "demo-project"))
-            .thenReturn(Optional.of(occurrence));
-        when(ruleRepository.findByIdAndProjectId("rule-1", "demo-project")).thenReturn(Optional.of(rule));
-        when(notificationSender.send(any())).thenReturn(new AlertNotificationSender.NotificationResult(
-            false, "telegram", "bot_token=super-secret\nupstream denied"));
+                .thenReturn(Optional.of(occurrence));
+        when(ruleRepository.findByIdAndProjectId("rule-1", "demo-project"))
+                .thenReturn(Optional.of(rule));
+        when(notificationSender.send(any()))
+                .thenReturn(
+                        new AlertNotificationSender.NotificationResult(
+                                false, "telegram", "bot_token=super-secret\nupstream denied"));
 
-        AlertOccurrence retried = alertService
-            .retryNotification("demo-project", "occ-1", "operator@example.com", "org-1")
-            .orElseThrow();
+        AlertOccurrence retried =
+                alertService
+                        .retryNotification("demo-project", "occ-1", "operator@example.com", "org-1")
+                        .orElseThrow();
 
         assertSame(occurrence, retried);
         assertEquals(1, retried.getAttemptCount());
@@ -197,8 +229,15 @@ class AlertServiceTest {
         assertEquals("telegram", retried.getDeliveryAttempts().get(0).provider());
         assertEquals("FAILED", retried.getDeliveryAttempts().get(0).status());
         verify(occurrenceRepository, times(1)).save(same(occurrence));
-        verify(auditService).logAction("operator@example.com", "org-1", "demo-project", "RETRY_NOTIFICATION",
-            "ALERT_OCCURRENCE", "occ-1", "Alert notification delivery retried");
+        verify(auditService)
+                .logAction(
+                        "operator@example.com",
+                        "org-1",
+                        "demo-project",
+                        "RETRY_NOTIFICATION",
+                        "ALERT_OCCURRENCE",
+                        "occ-1",
+                        "Alert notification delivery retried");
         assertEquals(1.0, meterRegistry.counter("alert.delivery.retry").count());
         assertEquals(1.0, meterRegistry.counter("alert.delivery.failure").count());
     }
@@ -208,11 +247,14 @@ class AlertServiceTest {
         AlertOccurrence occurrence = occurrence();
         AlertRule rule = validRule();
         when(occurrenceRepository.findByIdAndProjectId("occ-1", "demo-project"))
-            .thenReturn(Optional.of(occurrence));
-        when(ruleRepository.findByIdAndProjectId("rule-1", "demo-project")).thenReturn(Optional.of(rule));
+                .thenReturn(Optional.of(occurrence));
+        when(ruleRepository.findByIdAndProjectId("rule-1", "demo-project"))
+                .thenReturn(Optional.of(rule));
         when(shutdownCoordinator.isAcceptingTraffic()).thenReturn(false);
 
-        alertService.retryNotification("demo-project", "occ-1", "operator@example.com", "org-1").orElseThrow();
+        alertService
+                .retryNotification("demo-project", "occ-1", "operator@example.com", "org-1")
+                .orElseThrow();
 
         verifyNoInteractions(notificationSender);
         assertEquals("FAILED", occurrence.getDeliveryStatus());

@@ -1,6 +1,8 @@
 package com.example.logmonitor.ingestion.api;
 
 import com.example.logmonitor.ingestion.application.IngestionValidationException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -8,15 +10,15 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 @RestControllerAdvice(basePackageClasses = IngestionController.class)
 public class IngestionExceptionHandler {
 
     @ExceptionHandler(PayloadTooLargeException.class)
     public ResponseEntity<Map<String, Object>> payloadTooLarge() {
-        return error(HttpStatus.PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE", "Request body exceeds the configured maximum size");
+        return error(
+                HttpStatus.PAYLOAD_TOO_LARGE,
+                "PAYLOAD_TOO_LARGE",
+                "Request body exceeds the configured maximum size");
     }
 
     @ExceptionHandler(IngestionValidationException.class)
@@ -26,18 +28,21 @@ public class IngestionExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> beanValidation() {
-        return error(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_ERROR", "Request validation failed");
+        return error(
+                HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_ERROR", "Request validation failed");
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<Map<String, Object>> malformedBody(HttpMessageNotReadableException exception) {
+    public ResponseEntity<Map<String, Object>> malformedBody(
+            HttpMessageNotReadableException exception) {
         if (hasCause(exception, PayloadTooLargeException.class)) {
             return payloadTooLarge();
         }
         return error(HttpStatus.BAD_REQUEST, "MALFORMED_REQUEST", "Request body is malformed");
     }
 
-    private ResponseEntity<Map<String, Object>> error(HttpStatus status, String code, String message) {
+    private ResponseEntity<Map<String, Object>> error(
+            HttpStatus status, String code, String message) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("accepted", false);
         body.put("error", Map.of("code", code, "message", message));

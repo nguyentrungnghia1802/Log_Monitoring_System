@@ -5,18 +5,17 @@ import com.example.logmonitor.ingestion.config.IngestionLimitsProperties;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.ReadListener;
-import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.web.filter.OncePerRequestFilter;
-import org.springframework.stereotype.Component;
-
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
 
 @Component
 public class PayloadLimitFilter extends OncePerRequestFilter {
@@ -26,9 +25,11 @@ public class PayloadLimitFilter extends OncePerRequestFilter {
 
     public PayloadLimitFilter(IngestionLimitsProperties limits, MeterRegistry meterRegistry) {
         this.limits = limits;
-        this.payloadTooLargeCounter = Counter.builder("ingestion.rejected.payload_too_large")
-            .description("Ingestion requests rejected because the HTTP body exceeded its limit")
-            .register(meterRegistry);
+        this.payloadTooLargeCounter =
+                Counter.builder("ingestion.rejected.payload_too_large")
+                        .description(
+                                "Ingestion requests rejected because the HTTP body exceeded its limit")
+                        .register(meterRegistry);
     }
 
     @Override
@@ -38,10 +39,10 @@ public class PayloadLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(
-        HttpServletRequest request,
-        HttpServletResponse response,
-        jakarta.servlet.FilterChain filterChain
-    ) throws ServletException, IOException {
+            HttpServletRequest request,
+            HttpServletResponse response,
+            jakarta.servlet.FilterChain filterChain)
+            throws ServletException, IOException {
         int maxBytes = effectiveMaxBodyBytes();
         long contentLength = request.getContentLengthLong();
         if (contentLength > maxBytes) {
@@ -68,9 +69,9 @@ public class PayloadLimitFilter extends OncePerRequestFilter {
         }
         response.setStatus(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
         response.setContentType("application/json");
-        response.getWriter().write(
-            "{\"accepted\":false,\"error\":{\"code\":\"PAYLOAD_TOO_LARGE\",\"message\":\"Request body exceeds the configured maximum size\"}}"
-        );
+        response.getWriter()
+                .write(
+                        "{\"accepted\":false,\"error\":{\"code\":\"PAYLOAD_TOO_LARGE\",\"message\":\"Request body exceeds the configured maximum size\"}}");
     }
 
     private boolean hasCause(Throwable throwable, Class<? extends Throwable> type) {
@@ -108,8 +109,12 @@ public class PayloadLimitFilter extends OncePerRequestFilter {
         @Override
         public BufferedReader getReader() throws IOException {
             String encoding = getCharacterEncoding();
-            return new BufferedReader(new InputStreamReader(
-                getInputStream(), encoding == null ? StandardCharsets.UTF_8 : java.nio.charset.Charset.forName(encoding)));
+            return new BufferedReader(
+                    new InputStreamReader(
+                            getInputStream(),
+                            encoding == null
+                                    ? StandardCharsets.UTF_8
+                                    : java.nio.charset.Charset.forName(encoding)));
         }
     }
 
@@ -161,15 +166,23 @@ public class PayloadLimitFilter extends OncePerRequestFilter {
         }
 
         @Override
-        public void close() throws IOException { delegate.close(); }
+        public void close() throws IOException {
+            delegate.close();
+        }
 
         @Override
-        public boolean isFinished() { return delegate.isFinished(); }
+        public boolean isFinished() {
+            return delegate.isFinished();
+        }
 
         @Override
-        public boolean isReady() { return delegate.isReady(); }
+        public boolean isReady() {
+            return delegate.isReady();
+        }
 
         @Override
-        public void setReadListener(ReadListener readListener) { delegate.setReadListener(readListener); }
+        public void setReadListener(ReadListener readListener) {
+            delegate.setReadListener(readListener);
+        }
     }
 }

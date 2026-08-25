@@ -1,5 +1,13 @@
 package com.example.logmonitor.auth.config;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.example.logmonitor.apikey.application.ApiKeyService;
 import com.example.logmonitor.apikey.config.ApiKeyProperties;
 import com.example.logmonitor.apikey.domain.ApiKey;
@@ -7,21 +15,12 @@ import com.example.logmonitor.common.RateLimiterService;
 import com.example.logmonitor.project.domain.Project;
 import com.example.logmonitor.project.domain.ProjectRepository;
 import jakarta.servlet.FilterChain;
+import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
-
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.mockito.ArgumentMatchers.any;
 
 class ApiKeyAuthenticationFilterTest {
 
@@ -38,14 +37,19 @@ class ApiKeyAuthenticationFilterTest {
         properties = new ApiKeyProperties();
         properties.setBurstCapacity(1);
         properties.setRequestsPerSecond(1);
-        filter = new ApiKeyAuthenticationFilter(apiKeyService, properties, new RateLimiterService(), projectRepository);
+        filter =
+                new ApiKeyAuthenticationFilter(
+                        apiKeyService, properties, new RateLimiterService(), projectRepository);
         filterChain = mock(FilterChain.class);
 
-        ApiKey key = new ApiKey("project-a", "ingestion", "ak_filter", "hash", "last", "org-1", "user-1");
+        ApiKey key =
+                new ApiKey(
+                        "project-a", "ingestion", "ak_filter", "hash", "last", "org-1", "user-1");
         key.setId("key-filter");
         when(apiKeyService.validateApiKey("raw-key")).thenReturn(Optional.of(key));
         when(projectRepository.findById("project-a"))
-            .thenReturn(Optional.of(new Project("project-a", "org-1", "project-a", "Project A")));
+                .thenReturn(
+                        Optional.of(new Project("project-a", "org-1", "project-a", "Project A")));
     }
 
     @AfterEach
@@ -83,7 +87,9 @@ class ApiKeyAuthenticationFilterTest {
     @Test
     void rejectsKeyWhoseOrganizationScopeDoesNotMatchProject() throws Exception {
         when(projectRepository.findById("project-a"))
-            .thenReturn(Optional.of(new Project("project-a", "other-org", "project-a", "Project A")));
+                .thenReturn(
+                        Optional.of(
+                                new Project("project-a", "other-org", "project-a", "Project A")));
 
         MockHttpServletResponse response = new MockHttpServletResponse();
         filter.doFilter(request(), response, filterChain);

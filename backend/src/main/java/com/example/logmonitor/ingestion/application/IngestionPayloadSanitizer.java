@@ -8,42 +8,40 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
-import org.springframework.stereotype.Service;
-
 import java.lang.reflect.Array;
 import java.util.Collection;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.stereotype.Service;
 
 @Service
 public class IngestionPayloadSanitizer {
 
-    private static final Set<String> RESERVED_CONTEXT_KEYS = Set.of(
-        "eventid",
-        "timestamp",
-        "level",
-        "service",
-        "environment",
-        "eventtype",
-        "message",
-        "traceid",
-        "requestid",
-        "exception",
-        "context",
-        "tags",
-        "receivedat",
-        "expireat",
-        "organizationid",
-        "projectid",
-        "apikeyid",
-        "errorfingerprint",
-        "apikey",
-        "rawapikey",
-        "authorization"
-    );
+    private static final Set<String> RESERVED_CONTEXT_KEYS =
+            Set.of(
+                    "eventid",
+                    "timestamp",
+                    "level",
+                    "service",
+                    "environment",
+                    "eventtype",
+                    "message",
+                    "traceid",
+                    "requestid",
+                    "exception",
+                    "context",
+                    "tags",
+                    "receivedat",
+                    "expireat",
+                    "organizationid",
+                    "projectid",
+                    "apikeyid",
+                    "errorfingerprint",
+                    "apikey",
+                    "rawapikey",
+                    "authorization");
 
     private final ObjectMapper objectMapper;
     private final IngestionLimitsProperties limits;
@@ -51,17 +49,18 @@ public class IngestionPayloadSanitizer {
     private final Counter validationRejectedCounter;
 
     public IngestionPayloadSanitizer(
-        ObjectMapper objectMapper,
-        IngestionLimitsProperties limits,
-        SensitiveDataRedactor redactor,
-        MeterRegistry meterRegistry
-    ) {
+            ObjectMapper objectMapper,
+            IngestionLimitsProperties limits,
+            SensitiveDataRedactor redactor,
+            MeterRegistry meterRegistry) {
         this.objectMapper = objectMapper;
         this.limits = limits;
         this.redactor = redactor;
-        this.validationRejectedCounter = Counter.builder("ingestion.rejected.validation")
-            .description("Ingestion requests rejected by schema, size, or privacy validation")
-            .register(meterRegistry);
+        this.validationRejectedCounter =
+                Counter.builder("ingestion.rejected.validation")
+                        .description(
+                                "Ingestion requests rejected by schema, size, or privacy validation")
+                        .register(meterRegistry);
     }
 
     public IngestionRequest sanitize(IngestionRequest request) {
@@ -81,25 +80,28 @@ public class IngestionPayloadSanitizer {
         validateLength(request.message(), "message", effectiveMaxMessageLength());
 
         IngestionRequest.ExceptionRequest exception = sanitizeException(request.exception());
-        Map<String, Object> context = sanitizeMap(
-            request.context(), "context", effectiveMaxContextKeys(), effectiveMaxContextBytes());
-        Map<String, Object> tags = sanitizeMap(
-            request.tags(), "tags", effectiveMaxTagKeys(), effectiveMaxTagBytes());
+        Map<String, Object> context =
+                sanitizeMap(
+                        request.context(),
+                        "context",
+                        effectiveMaxContextKeys(),
+                        effectiveMaxContextBytes());
+        Map<String, Object> tags =
+                sanitizeMap(request.tags(), "tags", effectiveMaxTagKeys(), effectiveMaxTagBytes());
 
         return new IngestionRequest(
-            trimNullable(request.eventId()),
-            request.timestamp(),
-            request.level().trim(),
-            request.service().trim(),
-            request.environment().trim(),
-            request.eventType().trim(),
-            redactor.redactText(request.message().trim()),
-            trimNullable(request.traceId()),
-            trimNullable(request.requestId()),
-            exception,
-            context,
-            tags
-        );
+                trimNullable(request.eventId()),
+                request.timestamp(),
+                request.level().trim(),
+                request.service().trim(),
+                request.environment().trim(),
+                request.eventType().trim(),
+                redactor.redactText(request.message().trim()),
+                trimNullable(request.traceId()),
+                trimNullable(request.requestId()),
+                exception,
+                context,
+                tags);
     }
 
     public BatchIngestionRequest sanitize(BatchIngestionRequest request) {
@@ -112,28 +114,24 @@ public class IngestionPayloadSanitizer {
         return new BatchIngestionRequest(request.events().stream().map(this::sanitize).toList());
     }
 
-    private IngestionRequest.ExceptionRequest sanitizeException(IngestionRequest.ExceptionRequest exception) {
+    private IngestionRequest.ExceptionRequest sanitizeException(
+            IngestionRequest.ExceptionRequest exception) {
         if (exception == null) {
             return null;
         }
         validateOptionalLength(exception.type(), "exception.type", effectiveMaxFieldLength());
         validateOptionalLength(
-            exception.message(), "exception.message", effectiveMaxExceptionMessageLength());
+                exception.message(), "exception.message", effectiveMaxExceptionMessageLength());
         validateOptionalLength(
-            exception.stackTrace(), "exception.stackTrace", effectiveMaxStackTraceLength());
+                exception.stackTrace(), "exception.stackTrace", effectiveMaxStackTraceLength());
         return new IngestionRequest.ExceptionRequest(
-            redactor.redactText(exception.type()),
-            redactor.redactText(exception.message()),
-            redactor.redactText(exception.stackTrace())
-        );
+                redactor.redactText(exception.type()),
+                redactor.redactText(exception.message()),
+                redactor.redactText(exception.stackTrace()));
     }
 
     private Map<String, Object> sanitizeMap(
-        Map<String, Object> source,
-        String rootName,
-        int maxKeys,
-        int maxSerializedBytes
-    ) {
+            Map<String, Object> source, String rootName, int maxKeys, int maxSerializedBytes) {
         if (source == null || source.isEmpty()) {
             return Map.of();
         }
@@ -154,12 +152,7 @@ public class IngestionPayloadSanitizer {
     }
 
     private Object sanitizeValue(
-        Object value,
-        String rootName,
-        int depth,
-        int rootMaxKeys,
-        boolean nested
-    ) {
+            Object value, String rootName, int depth, int rootMaxKeys, boolean nested) {
         if (value == null) {
             return null;
         }
@@ -184,7 +177,8 @@ public class IngestionPayloadSanitizer {
                 if (!nested && RESERVED_CONTEXT_KEYS.contains(normalizeKey(key)) && !sensitiveKey) {
                     throw reject(rootName + " contains a reserved event field");
                 }
-                Object sanitizedValue = sanitizeValue(entry.getValue(), rootName, depth + 1, rootMaxKeys, true);
+                Object sanitizedValue =
+                        sanitizeValue(entry.getValue(), rootName, depth + 1, rootMaxKeys, true);
                 result.put(key, sensitiveKey ? redactor.replacement() : sanitizedValue);
             }
             return result;
@@ -194,8 +188,8 @@ public class IngestionPayloadSanitizer {
                 throw reject(rootName + " contains too many collection entries");
             }
             return collection.stream()
-                .map(item -> sanitizeValue(item, rootName, depth + 1, rootMaxKeys, true))
-                .toList();
+                    .map(item -> sanitizeValue(item, rootName, depth + 1, rootMaxKeys, true))
+                    .toList();
         }
         if (value.getClass().isArray()) {
             int length = Array.getLength(value);
@@ -204,7 +198,9 @@ public class IngestionPayloadSanitizer {
             }
             java.util.ArrayList<Object> result = new java.util.ArrayList<>(length);
             for (int index = 0; index < length; index++) {
-                result.add(sanitizeValue(Array.get(value, index), rootName, depth + 1, rootMaxKeys, true));
+                result.add(
+                        sanitizeValue(
+                                Array.get(value, index), rootName, depth + 1, rootMaxKeys, true));
             }
             return result;
         }

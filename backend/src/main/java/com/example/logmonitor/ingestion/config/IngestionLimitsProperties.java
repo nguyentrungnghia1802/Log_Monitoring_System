@@ -20,54 +20,114 @@ public class IngestionLimitsProperties {
     private int maxCollectionEntries = 100;
     private int maxStringValueLength = 4_000;
 
-    public int getMaxHttpBodyBytes() { return maxHttpBodyBytes; }
-    public void setMaxHttpBodyBytes(int maxHttpBodyBytes) { this.maxHttpBodyBytes = maxHttpBodyBytes; }
+    public int getMaxHttpBodyBytes() {
+        return maxHttpBodyBytes;
+    }
 
-    public int getMaxBatchSize() { return maxBatchSize; }
-    public void setMaxBatchSize(int maxBatchSize) { this.maxBatchSize = maxBatchSize; }
+    public void setMaxHttpBodyBytes(int maxHttpBodyBytes) {
+        this.maxHttpBodyBytes = maxHttpBodyBytes;
+    }
 
-    public int getMaxMessageLength() { return maxMessageLength; }
-    public void setMaxMessageLength(int maxMessageLength) { this.maxMessageLength = maxMessageLength; }
+    public int getMaxBatchSize() {
+        return maxBatchSize;
+    }
 
-    public int getMaxStackTraceLength() { return maxStackTraceLength; }
-    public void setMaxStackTraceLength(int maxStackTraceLength) { this.maxStackTraceLength = maxStackTraceLength; }
+    public void setMaxBatchSize(int maxBatchSize) {
+        this.maxBatchSize = maxBatchSize;
+    }
 
-    public int getMaxExceptionMessageLength() { return maxExceptionMessageLength; }
+    public int getMaxMessageLength() {
+        return maxMessageLength;
+    }
+
+    public void setMaxMessageLength(int maxMessageLength) {
+        this.maxMessageLength = maxMessageLength;
+    }
+
+    public int getMaxStackTraceLength() {
+        return maxStackTraceLength;
+    }
+
+    public void setMaxStackTraceLength(int maxStackTraceLength) {
+        this.maxStackTraceLength = maxStackTraceLength;
+    }
+
+    public int getMaxExceptionMessageLength() {
+        return maxExceptionMessageLength;
+    }
+
     public void setMaxExceptionMessageLength(int maxExceptionMessageLength) {
         this.maxExceptionMessageLength = maxExceptionMessageLength;
     }
 
-    public int getMaxFieldLength() { return maxFieldLength; }
-    public void setMaxFieldLength(int maxFieldLength) { this.maxFieldLength = maxFieldLength; }
+    public int getMaxFieldLength() {
+        return maxFieldLength;
+    }
 
-    public int getMaxContextSerializedBytes() { return maxContextSerializedBytes; }
+    public void setMaxFieldLength(int maxFieldLength) {
+        this.maxFieldLength = maxFieldLength;
+    }
+
+    public int getMaxContextSerializedBytes() {
+        return maxContextSerializedBytes;
+    }
+
     public void setMaxContextSerializedBytes(int maxContextSerializedBytes) {
         this.maxContextSerializedBytes = maxContextSerializedBytes;
     }
 
-    public int getMaxTagsSerializedBytes() { return maxTagsSerializedBytes; }
+    public int getMaxTagsSerializedBytes() {
+        return maxTagsSerializedBytes;
+    }
+
     public void setMaxTagsSerializedBytes(int maxTagsSerializedBytes) {
         this.maxTagsSerializedBytes = maxTagsSerializedBytes;
     }
 
-    public int getMaxContextKeys() { return maxContextKeys; }
-    public void setMaxContextKeys(int maxContextKeys) { this.maxContextKeys = maxContextKeys; }
+    public int getMaxContextKeys() {
+        return maxContextKeys;
+    }
 
-    public int getMaxTagKeys() { return maxTagKeys; }
-    public void setMaxTagKeys(int maxTagKeys) { this.maxTagKeys = maxTagKeys; }
+    public void setMaxContextKeys(int maxContextKeys) {
+        this.maxContextKeys = maxContextKeys;
+    }
 
-    public int getMaxKeyLength() { return maxKeyLength; }
-    public void setMaxKeyLength(int maxKeyLength) { this.maxKeyLength = maxKeyLength; }
+    public int getMaxTagKeys() {
+        return maxTagKeys;
+    }
 
-    public int getMaxNestingDepth() { return maxNestingDepth; }
-    public void setMaxNestingDepth(int maxNestingDepth) { this.maxNestingDepth = maxNestingDepth; }
+    public void setMaxTagKeys(int maxTagKeys) {
+        this.maxTagKeys = maxTagKeys;
+    }
 
-    public int getMaxCollectionEntries() { return maxCollectionEntries; }
+    public int getMaxKeyLength() {
+        return maxKeyLength;
+    }
+
+    public void setMaxKeyLength(int maxKeyLength) {
+        this.maxKeyLength = maxKeyLength;
+    }
+
+    public int getMaxNestingDepth() {
+        return maxNestingDepth;
+    }
+
+    public void setMaxNestingDepth(int maxNestingDepth) {
+        this.maxNestingDepth = maxNestingDepth;
+    }
+
+    public int getMaxCollectionEntries() {
+        return maxCollectionEntries;
+    }
+
     public void setMaxCollectionEntries(int maxCollectionEntries) {
         this.maxCollectionEntries = maxCollectionEntries;
     }
 
-    public int getMaxStringValueLength() { return maxStringValueLength; }
+    public int getMaxStringValueLength() {
+        return maxStringValueLength;
+    }
+
     public void setMaxStringValueLength(int maxStringValueLength) {
         this.maxStringValueLength = maxStringValueLength;
     }

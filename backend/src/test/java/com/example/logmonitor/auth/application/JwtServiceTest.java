@@ -1,19 +1,19 @@
 package com.example.logmonitor.auth.application;
 
-import com.example.logmonitor.auth.domain.AuthSessionRepository;
-import com.example.logmonitor.auth.domain.User;
-import com.example.logmonitor.auth.domain.UserRepository;
-import org.junit.jupiter.api.Test;
-
-import java.util.Optional;
-
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.example.logmonitor.auth.domain.AuthSessionRepository;
+import com.example.logmonitor.auth.domain.User;
+import com.example.logmonitor.auth.domain.UserRepository;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+
 class JwtServiceTest {
 
-    private static final String SECRET = "A-test-signing-secret-that-is-longer-than-thirty-two-bytes";
+    private static final String SECRET =
+            "A-test-signing-secret-that-is-longer-than-thirty-two-bytes";
 
     @Test
     void rejectsExpiredAccessToken() {

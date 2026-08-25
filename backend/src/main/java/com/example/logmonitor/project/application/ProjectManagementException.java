@@ -11,8 +11,13 @@ public class ProjectManagementException extends RuntimeException {
         this.code = code;
     }
 
-    public Kind getKind() { return kind; }
-    public String getCode() { return code; }
+    public Kind getKind() {
+        return kind;
+    }
+
+    public String getCode() {
+        return code;
+    }
 
     public enum Kind {
         VALIDATION,

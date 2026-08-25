@@ -510,6 +510,9 @@ Backend:
 
 ```bash
 ./gradlew checkstyleMain checkstyleTest check build --no-parallel
+./gradlew dependencies :sdk:log-monitoring-java-sdk:dependencies \
+  :sdk:log-monitoring-spring-boot-starter:dependencies \
+  :examples:java-demo:dependencies --write-locks --no-parallel
 ```
 
 Frontend:
@@ -523,6 +526,15 @@ npm run build
 npm audit --audit-level=high
 ```
 
+Dependency and license inventory (Docker):
+
+```powershell
+$repoPath = (Get-Location).Path
+docker run --rm --mount "type=bind,source=$repoPath,target=/src,readonly" `
+  ghcr.io/google/osv-scanner@sha256:8108ae94eadea5a02c9bec6e646909d5b790b44bd62d7f5b7f0b1d6d0ffc7734 `
+  scan source --recursive --licenses /src
+```
+
 The same gates run on every pushed branch in
 `.github/workflows/quality-gates.yml`; the direct delivery workflow then
 merges the validated feature branch into `main` with `--no-ff`. The workflow
@@ -530,7 +542,10 @@ also builds both production images and fails Trivy on fixable critical/high
 CVEs. Dependabot automation is disabled; dependency updates are
 reviewed and delivered through the same direct branch workflow. Gitleaks
 provides the repository-history scan, while the local npm
-and OSV checks cover the dependency manifests that those tools support.
+and OSV checks cover the dependency manifests that those tools support. Gradle
+dependency locking is committed for the application, SDK, starter, and demo;
+the CI OSV-Scanner job scans those four lockfiles plus `frontend/package-lock.json`
+for vulnerabilities and reports license metadata.
 
 The repository keeps a narrow `.gitleaks.toml` allowlist for the literal
 local-development password placeholder in `.env.example`; it does not allow
@@ -544,10 +559,8 @@ gitleaks detect --source . --config .gitleaks.toml --redact
 Remaining production-hardening checks are intentionally explicit rather than
 silently treated as passed:
 
-- Java formatter adoption (Spotless or equivalent) beyond the current stable
-  Checkstyle baseline;
-- Gradle dependency vulnerability scanning for the multi-project Java build;
-- license review;
+- legal review of the OSV license inventory, especially the upstream packages
+  reported as `non-standard` or `WTFPL`;
 - test coverage thresholds only for meaningful critical modules.
 
 Coverage percentage must not replace behavioral test quality.

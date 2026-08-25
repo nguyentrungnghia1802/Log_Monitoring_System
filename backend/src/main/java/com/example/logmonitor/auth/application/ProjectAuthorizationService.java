@@ -5,19 +5,18 @@ import com.example.logmonitor.auth.domain.Role;
 import com.example.logmonitor.auth.domain.User;
 import com.example.logmonitor.auth.domain.UserRepository;
 import com.example.logmonitor.project.domain.ProjectRepository;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.stereotype.Service;
-
 import java.util.Objects;
 import java.util.Optional;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
 
 /**
  * Centralizes the management-user to project authorization decision.
  *
- * <p>Project IDs from a URL are selectors only. A signed JWT and a current
- * membership are both required; the organization claim is checked against the
- * current user record so a stale token cannot cross a tenant boundary.</p>
+ * <p>Project IDs from a URL are selectors only. A signed JWT and a current membership are both
+ * required; the organization claim is checked against the current user record so a stale token
+ * cannot cross a tenant boundary.
  */
 @Service
 public class ProjectAuthorizationService {
@@ -27,19 +26,19 @@ public class ProjectAuthorizationService {
     private final ProjectRepository projectRepository;
 
     public ProjectAuthorizationService(
-        ProjectMembershipRepository membershipRepository,
-        UserRepository userRepository,
-        ProjectRepository projectRepository
-    ) {
+            ProjectMembershipRepository membershipRepository,
+            UserRepository userRepository,
+            ProjectRepository projectRepository) {
         this.membershipRepository = membershipRepository;
         this.userRepository = userRepository;
         this.projectRepository = projectRepository;
     }
 
-    public AuthorizationDecision authorize(Authentication authentication, String projectId, Permission permission) {
+    public AuthorizationDecision authorize(
+            Authentication authentication, String projectId, Permission permission) {
         if (authentication == null
-            || !authentication.isAuthenticated()
-            || authentication instanceof AnonymousAuthenticationToken) {
+                || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
             return AuthorizationDecision.unauthenticated();
         }
 
@@ -49,10 +48,10 @@ public class ProjectAuthorizationService {
 
         Optional<User> user = userRepository.findById(principal.userId());
         if (user.isEmpty()
-            || user.get().getOrganizationId() == null
-            || !user.get().isActive()
-            || principal.organizationId() == null
-            || !Objects.equals(user.get().getOrganizationId(), principal.organizationId())) {
+                || user.get().getOrganizationId() == null
+                || !user.get().isActive()
+                || principal.organizationId() == null
+                || !Objects.equals(user.get().getOrganizationId(), principal.organizationId())) {
             return AuthorizationDecision.denied();
         }
 
@@ -60,8 +59,10 @@ public class ProjectAuthorizationService {
         // exist in the actor's current organization; otherwise a stale or
         // malformed membership could be used as a cross-tenant selector.
         if (projectId == null
-            || projectId.isBlank()
-            || projectRepository.findByIdAndOrganizationId(projectId, principal.organizationId()).isEmpty()) {
+                || projectId.isBlank()
+                || projectRepository
+                        .findByIdAndOrganizationId(projectId, principal.organizationId())
+                        .isEmpty()) {
             return AuthorizationDecision.denied();
         }
 
@@ -69,11 +70,14 @@ public class ProjectAuthorizationService {
             return AuthorizationDecision.granted();
         }
 
-        return membershipRepository.findByUserIdAndProjectId(principal.userId(), projectId)
-            .map(membership -> isAllowed(membership.getRole(), permission)
-                ? AuthorizationDecision.granted()
-                : AuthorizationDecision.denied())
-            .orElseGet(AuthorizationDecision::denied);
+        return membershipRepository
+                .findByUserIdAndProjectId(principal.userId(), projectId)
+                .map(
+                        membership ->
+                                isAllowed(membership.getRole(), permission)
+                                        ? AuthorizationDecision.granted()
+                                        : AuthorizationDecision.denied())
+                .orElseGet(AuthorizationDecision::denied);
     }
 
     private boolean isAllowed(Role role, Permission permission) {

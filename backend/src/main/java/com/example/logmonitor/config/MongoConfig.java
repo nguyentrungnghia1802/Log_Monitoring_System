@@ -10,7 +10,9 @@ import org.springframework.context.annotation.Configuration;
 public class MongoConfig {
 
     @Bean
-    MongoClientSettingsBuilderCustomizer mongoCommandMetricsCustomizer(MeterRegistry meterRegistry) {
-        return builder -> builder.addCommandListener(new MongoCommandMetricsListener(meterRegistry));
+    MongoClientSettingsBuilderCustomizer mongoCommandMetricsCustomizer(
+            MeterRegistry meterRegistry) {
+        return builder ->
+                builder.addCommandListener(new MongoCommandMetricsListener(meterRegistry));
     }
 }

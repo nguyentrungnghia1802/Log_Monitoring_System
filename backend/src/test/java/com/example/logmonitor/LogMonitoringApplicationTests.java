@@ -21,12 +21,15 @@ class LogMonitoringApplicationTests {
             mongoDBContainer.start();
             registry.add("spring.data.mongodb.uri", mongoDBContainer::getReplicaSetUrl);
         } else {
-            registry.add("spring.data.mongodb.uri", () -> "mongodb://localhost:27017/log_monitor_test");
+            registry.add(
+                    "spring.data.mongodb.uri", () -> "mongodb://localhost:27017/log_monitor_test");
         }
     }
 
     @Test
     void contextLoads() {
-        Assumptions.assumeTrue(DockerClientFactory.instance().isDockerAvailable(), "Docker is required to run Testcontainers-based MongoDB integration tests");
+        Assumptions.assumeTrue(
+                DockerClientFactory.instance().isDockerAvailable(),
+                "Docker is required to run Testcontainers-based MongoDB integration tests");
     }
 }

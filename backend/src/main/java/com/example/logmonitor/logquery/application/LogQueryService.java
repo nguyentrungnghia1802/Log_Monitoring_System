@@ -3,12 +3,6 @@ package com.example.logmonitor.logquery.application;
 import com.example.logmonitor.logquery.api.LogSearchResponse;
 import com.example.logmonitor.logquery.config.LogQueryProperties;
 import com.example.logmonitor.persistence.LogEventDocument;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.query.Criteria;
-import org.springframework.data.mongodb.core.query.Query;
-import org.springframework.stereotype.Service;
-
 import java.nio.charset.StandardCharsets;
 import java.time.DateTimeException;
 import java.time.Duration;
@@ -18,6 +12,11 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.stereotype.Service;
 
 @Service
 public class LogQueryService {
@@ -37,31 +36,35 @@ public class LogQueryService {
     }
 
     public LogSearchResponse searchLogs(
-        String projectId,
-        Instant startTime,
-        Instant endTime,
-        String level,
-        String service,
-        String environment,
-        String eventType,
-        String traceId,
-        String requestId,
-        String errorFingerprint,
-        String search,
-        String cursor,
-        Integer limit
-    ) {
+            String projectId,
+            Instant startTime,
+            Instant endTime,
+            String level,
+            String service,
+            String environment,
+            String eventType,
+            String traceId,
+            String requestId,
+            String errorFingerprint,
+            String search,
+            String cursor,
+            Integer limit) {
         int pageLimit = resolvePageLimit(limit);
         Instant effectiveEndTime = endTime == null ? Instant.now() : endTime;
-        Instant effectiveStartTime = startTime == null
-            ? effectiveEndTime.minus(resolveDefaultRangeHours(), ChronoUnit.HOURS)
-            : startTime;
+        Instant effectiveStartTime =
+                startTime == null
+                        ? effectiveEndTime.minus(resolveDefaultRangeHours(), ChronoUnit.HOURS)
+                        : startTime;
         validateTimeRange(effectiveStartTime, effectiveEndTime);
 
         String normalizedProjectId = normalizeFilter(projectId, "projectId");
 
-        Criteria criteria = Criteria.where("project_id").is(normalizedProjectId)
-            .and("timestamp").gte(effectiveStartTime).lte(effectiveEndTime);
+        Criteria criteria =
+                Criteria.where("project_id")
+                        .is(normalizedProjectId)
+                        .and("timestamp")
+                        .gte(effectiveStartTime)
+                        .lte(effectiveEndTime);
 
         String normalizedLevel = normalizeFilter(level, "level");
         if (normalizedLevel != null) {
@@ -98,37 +101,41 @@ public class LogQueryService {
 
         if (cursor != null && !cursor.isBlank()) {
             CursorData cursorData = decodeCursor(cursor);
-            Criteria cursorCriteria = new Criteria().orOperator(
-                Criteria.where("timestamp").lt(cursorData.timestamp()),
-                Criteria.where("timestamp").is(cursorData.timestamp()).and("_id").lt(cursorData.id())
-            );
+            Criteria cursorCriteria =
+                    new Criteria()
+                            .orOperator(
+                                    Criteria.where("timestamp").lt(cursorData.timestamp()),
+                                    Criteria.where("timestamp")
+                                            .is(cursorData.timestamp())
+                                            .and("_id")
+                                            .lt(cursorData.id()));
             criteria.andOperator(cursorCriteria);
         }
 
-        Query query = Query.query(criteria)
-            .with(Sort.by(Sort.Order.desc("timestamp"), Sort.Order.desc("_id")))
-            .limit(pageLimit + 1);
+        Query query =
+                Query.query(criteria)
+                        .with(Sort.by(Sort.Order.desc("timestamp"), Sort.Order.desc("_id")))
+                        .limit(pageLimit + 1);
         query.fields()
-            .include("event_id")
-            .include("timestamp")
-            .include("level")
-            .include("service")
-            .include("environment")
-            .include("event_type")
-            .include("message")
-            .include("trace_id")
-            .include("request_id")
-            .include("project_id")
-            .include("error_fingerprint");
+                .include("event_id")
+                .include("timestamp")
+                .include("level")
+                .include("service")
+                .include("environment")
+                .include("event_type")
+                .include("message")
+                .include("trace_id")
+                .include("request_id")
+                .include("project_id")
+                .include("error_fingerprint");
 
         List<LogEventDocument> documents = mongoTemplate.find(query, LogEventDocument.class);
 
         boolean hasMore = documents.size() > pageLimit;
         List<LogEventDocument> pageDocs = hasMore ? documents.subList(0, pageLimit) : documents;
 
-        List<LogSearchResponse.LogEventSummary> events = pageDocs.stream()
-            .map(this::toSummaryResponse)
-            .toList();
+        List<LogSearchResponse.LogEventSummary> events =
+                pageDocs.stream().map(this::toSummaryResponse).toList();
 
         String nextCursor = null;
         if (hasMore && !pageDocs.isEmpty()) {
@@ -148,17 +155,15 @@ public class LogQueryService {
         int effectiveLimit = requestedLimit == null ? defaultPageSize : requestedLimit;
         if (effectiveLimit < 1) {
             throw new LogQueryException(
-                "INVALID_PAGE_SIZE",
-                "limit must be at least 1",
-                LogQueryException.Kind.UNPROCESSABLE_ENTITY
-            );
+                    "INVALID_PAGE_SIZE",
+                    "limit must be at least 1",
+                    LogQueryException.Kind.UNPROCESSABLE_ENTITY);
         }
         if (effectiveLimit > maxPageSize) {
             throw new LogQueryException(
-                "SEARCH_PAGE_SIZE_TOO_LARGE",
-                "limit must not exceed " + maxPageSize,
-                LogQueryException.Kind.UNPROCESSABLE_ENTITY
-            );
+                    "SEARCH_PAGE_SIZE_TOO_LARGE",
+                    "limit must not exceed " + maxPageSize,
+                    LogQueryException.Kind.UNPROCESSABLE_ENTITY);
         }
         return effectiveLimit;
     }
@@ -166,18 +171,16 @@ public class LogQueryService {
     private void validateTimeRange(Instant startTime, Instant endTime) {
         if (startTime.isAfter(endTime)) {
             throw new LogQueryException(
-                "INVALID_TIME_RANGE",
-                "startTime must be before or equal to endTime",
-                LogQueryException.Kind.UNPROCESSABLE_ENTITY
-            );
+                    "INVALID_TIME_RANGE",
+                    "startTime must be before or equal to endTime",
+                    LogQueryException.Kind.UNPROCESSABLE_ENTITY);
         }
         long maxRangeHours = resolveMaxRangeHours();
         if (Duration.between(startTime, endTime).compareTo(Duration.ofHours(maxRangeHours)) > 0) {
             throw new LogQueryException(
-                "SEARCH_RANGE_TOO_LARGE",
-                "The requested time range must not exceed " + maxRangeHours + " hours",
-                LogQueryException.Kind.UNPROCESSABLE_ENTITY
-            );
+                    "SEARCH_RANGE_TOO_LARGE",
+                    "The requested time range must not exceed " + maxRangeHours + " hours",
+                    LogQueryException.Kind.UNPROCESSABLE_ENTITY);
         }
     }
 
@@ -185,10 +188,9 @@ public class LogQueryService {
         if (value == null || value.isBlank()) {
             if ("projectId".equals(fieldName)) {
                 throw new LogQueryException(
-                    "INVALID_PROJECT_ID",
-                    "projectId is required",
-                    LogQueryException.Kind.UNPROCESSABLE_ENTITY
-                );
+                        "INVALID_PROJECT_ID",
+                        "projectId is required",
+                        LogQueryException.Kind.UNPROCESSABLE_ENTITY);
             }
             return null;
         }
@@ -196,10 +198,9 @@ public class LogQueryService {
         int maxLength = clamp(properties.getMaxFilterLength(), 1, HARD_MAX_FILTER_LENGTH);
         if (normalized.length() > maxLength) {
             throw new LogQueryException(
-                "SEARCH_FILTER_TOO_LONG",
-                fieldName + " must not exceed " + maxLength + " characters",
-                LogQueryException.Kind.UNPROCESSABLE_ENTITY
-            );
+                    "SEARCH_FILTER_TOO_LONG",
+                    fieldName + " must not exceed " + maxLength + " characters",
+                    LogQueryException.Kind.UNPROCESSABLE_ENTITY);
         }
         return normalized;
     }
@@ -212,10 +213,9 @@ public class LogQueryService {
         int maxLength = clamp(properties.getMaxSearchLength(), 1, HARD_MAX_SEARCH_LENGTH);
         if (normalized.length() > maxLength) {
             throw new LogQueryException(
-                "SEARCH_QUERY_TOO_LONG",
-                "search must not exceed " + maxLength + " characters",
-                LogQueryException.Kind.UNPROCESSABLE_ENTITY
-            );
+                    "SEARCH_QUERY_TOO_LONG",
+                    "search must not exceed " + maxLength + " characters",
+                    LogQueryException.Kind.UNPROCESSABLE_ENTITY);
         }
         return normalized;
     }
@@ -240,43 +240,41 @@ public class LogQueryService {
 
     private LogSearchResponse.LogEventSummary toSummaryResponse(LogEventDocument doc) {
         return new LogSearchResponse.LogEventSummary(
-            doc.getId(),
-            doc.getEventId(),
-            parseInstant(doc.getTimestamp()),
-            doc.getLevel(),
-            doc.getService(),
-            doc.getEnvironment(),
-            doc.getEventType(),
-            doc.getMessage(),
-            doc.getTraceId(),
-            doc.getRequestId(),
-            doc.getProjectId(),
-            doc.getErrorFingerprint()
-        );
+                doc.getId(),
+                doc.getEventId(),
+                parseInstant(doc.getTimestamp()),
+                doc.getLevel(),
+                doc.getService(),
+                doc.getEnvironment(),
+                doc.getEventType(),
+                doc.getMessage(),
+                doc.getTraceId(),
+                doc.getRequestId(),
+                doc.getProjectId(),
+                doc.getErrorFingerprint());
     }
 
     private LogSearchResponse.LogEventResponse toResponse(LogEventDocument doc) {
         return new LogSearchResponse.LogEventResponse(
-            doc.getId(),
-            doc.getEventId(),
-            parseInstant(doc.getTimestamp()),
-            doc.getLevel(),
-            doc.getService(),
-            doc.getEnvironment(),
-            doc.getEventType(),
-            doc.getMessage(),
-            doc.getTraceId(),
-            doc.getRequestId(),
-            doc.getException(),
-            doc.getContext(),
-            doc.getTags(),
-            doc.getReceivedAt(),
-            doc.getExpireAt(),
-            doc.getOrganizationId(),
-            doc.getProjectId(),
-            doc.getApiKeyId(),
-            doc.getErrorFingerprint()
-        );
+                doc.getId(),
+                doc.getEventId(),
+                parseInstant(doc.getTimestamp()),
+                doc.getLevel(),
+                doc.getService(),
+                doc.getEnvironment(),
+                doc.getEventType(),
+                doc.getMessage(),
+                doc.getTraceId(),
+                doc.getRequestId(),
+                doc.getException(),
+                doc.getContext(),
+                doc.getTags(),
+                doc.getReceivedAt(),
+                doc.getExpireAt(),
+                doc.getOrganizationId(),
+                doc.getProjectId(),
+                doc.getApiKeyId(),
+                doc.getErrorFingerprint());
     }
 
     private Instant parseInstant(String tsStr) {
@@ -290,7 +288,9 @@ public class LogQueryService {
 
     private String encodeCursor(Instant timestamp, String id) {
         String raw = timestamp.toEpochMilli() + ":" + id;
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
+        return Base64.getUrlEncoder()
+                .withoutPadding()
+                .encodeToString(raw.getBytes(StandardCharsets.UTF_8));
     }
 
     private CursorData decodeCursor(String cursorStr) {
@@ -313,10 +313,9 @@ public class LogQueryService {
 
     private LogQueryException invalidCursor() {
         return new LogQueryException(
-            "INVALID_CURSOR",
-            "cursor is malformed or expired",
-            LogQueryException.Kind.BAD_REQUEST
-        );
+                "INVALID_CURSOR",
+                "cursor is malformed or expired",
+                LogQueryException.Kind.BAD_REQUEST);
     }
 
     private record CursorData(Instant timestamp, String id) {}
