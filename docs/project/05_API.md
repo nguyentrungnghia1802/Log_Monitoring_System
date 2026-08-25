@@ -45,7 +45,151 @@ Error:
 }
 ```
 
-Ingestion can use a leaner high-throughput response while keeping stable error codes.
+The implemented management endpoints return their record or array directly on
+success; the envelope is used for management errors and authorization failures.
+Ingestion uses a leaner high-throughput response while keeping stable error
+codes. `Instant` values below are serialized as ISO-8601 UTC strings. A `?`
+marks a nullable field; nullable fields are normally serialized as `null`,
+except where an endpoint explicitly omits them.
+
+### 2.1 Implemented response shapes
+
+The following shapes are the controller-level JSON contract for every route
+listed in this document. Field names are the serialized Java record/property
+names, not MongoDB field names.
+
+```text
+AuthResponse {
+  accessToken: string,
+  expiresInSeconds: number,
+  refreshExpiresAt: Instant,
+  user: UserView
+}
+UserView {
+  id: string, username: string, email: string,
+  organizationId: string, organizationRole: ORGANIZATION_ADMIN|PROJECT_OPERATOR|VIEWER,
+  projects: ProjectAccessView[]
+}
+ProjectAccessView { projectId: string, role: ORGANIZATION_ADMIN|PROJECT_OPERATOR|VIEWER }
+
+OrganizationView {
+  id: string, slug: string, name: string, active: boolean,
+  settings: object<string, string>, memberCount: number,
+  createdAt: Instant, updatedAt: Instant
+}
+MemberView {
+  id: string, username: string, email: string,
+  role: ORGANIZATION_ADMIN|PROJECT_OPERATOR|VIEWER, active: boolean,
+  createdAt: Instant, updatedAt: Instant
+}
+
+ProjectView {
+  id: string, organizationId: string, key: string, name: string,
+  active: boolean, environments: string[], retention: RetentionView,
+  settings: object<string, string>, services: string[],
+  recentIngestion: IngestionSummaryView, createdAt: Instant, updatedAt: Instant
+}
+RetentionView { defaultDays: number, levelOverrides: object<string, number> }
+IngestionSummaryView {
+  eventsLast24Hours: number, errorEventsLast24Hours: number,
+  lastReceivedAt: Instant?
+}
+
+ApiKeyResponse {
+  id: string, projectId: string, name: string, publicId: string,
+  secretLast4: string, status: string, createdAt: Instant,
+  lastUsedAt: Instant?, revokedAt: Instant?, rawApiKey: string?
+}
+```
+
+`rawApiKey` is present only in the `201` create response and the `200` rotate
+response. It is omitted, rather than serialized as `null`, by list responses.
+Revoke and the other delete/deactivate endpoints return `204 No Content`.
+
+```text
+LogSearchResponse {
+  events: LogEventSummary[], nextCursor: string?, hasMore: boolean
+}
+LogEventSummary {
+  id: string, eventId: string?, timestamp: Instant?, level: string,
+  service: string, environment: string, eventType: string, message: string,
+  traceId: string?, requestId: string?, projectId: string,
+  errorFingerprint: string?
+}
+LogEventResponse {
+  id: string, eventId: string?, timestamp: Instant?, level: string,
+  service: string, environment: string, eventType: string, message: string,
+  traceId: string?, requestId: string?, exception: object?, context: object?,
+  tags: object?, receivedAt: Instant?, expireAt: Instant?,
+  organizationId: string, projectId: string, apiKeyId: string?,
+  errorFingerprint: string?
+}
+
+AnalyticsSummaryResponse {
+  totalLogs: number, errorRatePercentage: number,
+  countByLevel: object<string, number>, topServices: ServiceVolume[],
+  topErrors: ErrorFingerprintCount[]
+}
+ServiceVolume { service: string, count: number }
+ErrorFingerprintCount { errorFingerprint: string, sampleMessage: string, count: number }
+AnalyticsHistogramResponse { interval: string, buckets: HistogramBucket[] }
+HistogramBucket {
+  timestamp: Instant, total: number, errorCount: number, warnCount: number,
+  infoCount: number, debugCount: number
+}
+```
+
+Alert endpoints return the persisted domain object directly, without a
+`success/data` wrapper:
+
+```text
+AlertRule {
+  id: string?, name: string, projectId: string, enabled: boolean,
+  environment: string?, service: string?, levels: string[]?,
+  eventTypes: string[]?, windowSeconds: number, threshold: number,
+  cooldownSeconds: number, cooldownUntil: Instant?,
+  createdAt: Instant, updatedAt: Instant
+}
+AlertOccurrence {
+  id: string?, ruleId: string, ruleName: string, projectId: string,
+  triggeredAt: Instant, windowStart: Instant, windowEnd: Instant,
+  observedValue: number, threshold: number, status: string,
+  deliveryStatus: string, attemptCount: number, lastAttemptAt: Instant?,
+  lastError: string?, acknowledgedAt: Instant?, acknowledgedBy: string?,
+  deliveryAttempts: DeliveryAttempt[]
+}
+DeliveryAttempt {
+  attemptNumber: number, provider: string, attemptedAt: Instant,
+  status: string, errorSummary: string?
+}
+```
+
+The route-to-shape mapping is:
+
+| Route family | Successful response |
+| --- | --- |
+| `/auth/login`, `/auth/refresh` | `AuthResponse` (`200`; refresh token is only the `lm_refresh` HttpOnly cookie) |
+| `/auth/me` | `UserView` (`200`) |
+| `/organizations/current` | `OrganizationView` (`200`) |
+| `/organizations/current/users` | `MemberView[]` for `GET`; `MemberView` for `POST`/`PATCH` (`200` or `201`) |
+| `/projects` | `ProjectView[]` for `GET`; `ProjectView` for `POST` (`200` or `201`) |
+| `/projects/{projectId}` and `/retention` | `ProjectView` (`200`) |
+| `/projects/{projectId}/api-keys` | `ApiKeyResponse[]` for `GET`; `ApiKeyResponse` for `POST` (`201`) |
+| `/api-keys/{keyId}/rotate` | `ApiKeyResponse` (`200`, with raw secret) |
+| `/ingest/logs` and `/ingest/logs/batch` | accepted/rejected maps documented in section 3 (`202`, `401`, or `503`) |
+| `/projects/{projectId}/logs` | `LogSearchResponse` (`200`) |
+| `/projects/{projectId}/logs/{logId}` | `LogEventResponse` (`200`) |
+| `/projects/{projectId}/analytics/summary` | `AnalyticsSummaryResponse` (`200`) |
+| `/projects/{projectId}/analytics/histogram` | `AnalyticsHistogramResponse` (`200`) |
+| `/projects/{projectId}/alert-rules` | `AlertRule[]` for `GET`; `AlertRule` for `POST`/`PATCH`/enable/disable (`200` or `201`) |
+| `/projects/{projectId}/alerts` | `AlertOccurrence[]` for `GET`; `AlertOccurrence` for detail/acknowledge/retry (`200`) |
+| `/system/ingestion-status` | object shown in section 14 (`200`) |
+| `/system/health-dashboard` | `HealthDashboardResponse` shown in section 14 (`200`) |
+| logout, project deactivation, key/rule deletion, member removal | no response body (`204`) |
+
+All project-scoped nested lookups use the URL project scope. A resource in
+another project is therefore a `404` within an otherwise authorized project
+route; denial at the project boundary is `403`.
 
 ---
 
@@ -324,7 +468,7 @@ level=ERROR
 eventType=QUEUE_CREATE_FAILED
 traceId=T1
 requestId=R1
-q=timeout
+search=timeout
 cursor=<opaque>
 limit=100
 ```
@@ -360,13 +504,15 @@ Response:
 
 ```json
 {
-  "success": true,
-  "data": {
-    "items": [],
-    "nextCursor": "..."
-  }
+  "events": [],
+  "nextCursor": "...",
+  "hasMore": false
 }
 ```
+
+The detail response is a single `LogEventResponse` object with the fields in
+section 2.1. A missing log ID returns `404` and an error response is not
+wrapped in a successful `data` object.
 
 ### Detail
 
@@ -450,7 +596,7 @@ implemented:
 | PATCH | `/api/v1/projects/:projectId/alert-rules/:ruleId` | Update |
 | POST | `/api/v1/projects/:projectId/alert-rules/:ruleId/enable` | Enable |
 | POST | `/api/v1/projects/:projectId/alert-rules/:ruleId/disable` | Disable |
-| DELETE | `/api/v1/projects/:projectId/alert-rules/:ruleId` | Archive |
+| DELETE | `/api/v1/projects/:projectId/alert-rules/:ruleId` | Delete |
 
 Create example:
 
@@ -556,17 +702,58 @@ GET /api/v1/system/ingestion-status
 
 Authenticated management user only in the current implementation; the
 health-dashboard endpoint additionally requires an active organization admin.
-The ingestion-status response may show:
+The exact ingestion-status response is:
 
 ```json
 {
   "queueDepth": 1200,
   "queueCapacity": 50000,
   "workerCount": 4,
-  "lastSuccessfulBatchAt": "...",
-  "persistenceFailuresLast5m": 0
+  "batchMaxSize": 500,
+  "acceptedCount": 12000,
+  "rejectedCount": 3,
+  "status": "ready"
 }
 ```
+
+The health dashboard returns the following direct object (numeric values are
+Micrometer counters/gauges):
+
+```text
+HealthDashboardResponse {
+  generatedAt: Instant,
+  readiness: { status: string, dependencies: object<string, string> },
+  ingestion: {
+    receivedTotal: number, acceptedTotal: number,
+    validationRejectedTotal: number, backpressureRejectedTotal: number,
+    shutdownRejectedTotal: number, queueDepth: number, queueCapacity: number,
+    queueUtilizationPercent: number, activeWorkers: number,
+    workerCapacity: number, averageBatchSize: number, maxBatchSize: number
+  },
+  persistence: {
+    eventsSavedTotal: number, eventsFailedTotal: number, retriesTotal: number,
+    failuresTotal: number, averageDurationMs: number, maxDurationMs: number
+  },
+  liveTail: {
+    activeSessions: number, activeSubscriptions: number,
+    eventsSentTotal: number, eventsDroppedTotal: number,
+    authorizationFailuresTotal: number
+  },
+  alerts: {
+    evaluationsTotal: number, triggeredTotal: number,
+    deliverySuccessTotal: number, deliveryFailureTotal: number,
+    deliveryRetryTotal: number
+  },
+  runtime: {
+    heapUsedBytes: number, heapMaxBytes: number, gcPauseCount: number,
+    liveThreads: number, processCpuUsage: number, systemCpuUsage: number
+  }
+}
+```
+
+Actuator liveness/readiness retain Spring Boot's standard health JSON
+(`status` plus component details where enabled). `/actuator/prometheus` is
+Prometheus text exposition, not JSON.
 
 ---
 

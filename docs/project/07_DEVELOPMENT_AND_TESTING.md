@@ -529,11 +529,21 @@ CVEs. Dependabot is configured for Gradle, npm, and GitHub Actions updates.
 Gitleaks and GitHub Dependency Review provide the repository-history and
 pull-request checks.
 
+The repository keeps a narrow `.gitleaks.toml` allowlist for the literal
+local-development password placeholder in `.env.example`; it does not allow
+an entire file or environment variable family. A local history scan equivalent
+to CI is:
+
+```powershell
+gitleaks detect --source . --config .gitleaks.toml --redact
+```
+
 Remaining production-hardening checks are intentionally explicit rather than
 silently treated as passed:
 
 - Java formatter adoption (Spotless or equivalent) beyond the current stable
   Checkstyle baseline;
+- Gradle dependency vulnerability scanning for the multi-project Java build;
 - license review and remote workflow runs on the hosting provider;
 - test coverage thresholds only for meaningful critical modules.
 

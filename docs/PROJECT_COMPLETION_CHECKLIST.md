@@ -200,7 +200,7 @@ evidence remains separately marked as blocked or partial below.
 - [x] Update `02_SYSTEM_ARCHITECTURE.md` to match real package/runtime boundaries.
 - [x] Update `03_DOMAIN_AND_FLOWS.md` with actual alert and notification states.
 - [x] Update `04_DATABASE.md` with actual collection names, fields, indexes, and TTL configuration.
-- [~] Update `05_API.md` with every real route and actual response shape.
+- [x] Update `05_API.md` with every real route and actual response shape.
 - [x] Update `06_CODEBASE_GUIDE.md` to match the repository layout.
 - [x] Update `07_DEVELOPMENT_AND_TESTING.md` with real commands only.
 - [x] Update `08_DEPLOYMENT_AND_OPERATIONS.md` with the real Compose/runtime topology.
@@ -214,14 +214,17 @@ evidence remains separately marked as blocked or partial below.
 - [x] No known contradiction remains between code, tests, configuration, and canonical docs.
 - [x] A new developer can start the system using only `README.md` and `.env.example`.
 
-Evidence (2026-08-23): the checklist path and operational commands are
+Evidence (2026-08-25): the checklist path and operational commands are
 canonical in `docs/agent/AGENT.md`; docs 00–09 were re-audited against source,
 configuration, tests, and the current Compose topology. The audit corrected
 the organization materialization policy and the project-boundary `403` versus
 nested-resource `404` semantics across `04_DATABASE.md`, `05_API.md`, and
-`07_DEVELOPMENT_AND_TESTING.md`. `05_API.md` still remains partial only because
-not every response shape and owner-controlled integration contract has a
-complete executable contract test.
+`07_DEVELOPMENT_AND_TESTING.md`. `05_API.md` now inventories every implemented
+controller route and documents the serialized response shape, status, nullable
+fields, one-time API-key secret behavior, health dashboard object, and the
+direct (non-envelope) log-search/analytics/alert responses. The backend full
+test gate passed after this audit; owner-controlled browser/provider contracts
+remain separately marked below and are not represented as local completion.
 
 ---
 
@@ -1360,7 +1363,7 @@ isolation E2E evidence.
 - [x] frontend lint;
 - [x] typecheck;
 - [~] dependency vulnerability scanning;
-- [~] secret scanning;
+- [x] secret scanning;
 - [x] container/image scanning;
 - [ ] license review where needed;
 - [x] fail CI on high-severity actionable findings;
@@ -1370,11 +1373,16 @@ isolation E2E evidence.
 
 - [~] CI blocks known secret leaks and critical dependency problems.
 
-Evidence (2026-08-23): frontend formatting is pinned to Prettier 3.9.6
+Evidence (2026-08-25): Gitleaks 8.24.2 scanned all 42 repository commits and
+the current source with `--config=.gitleaks.toml --redact`; it reported no
+leaks after the narrow allowlist was added for the literal local-development
+password placeholder in `.env.example`. The allowlist does not suppress whole
+files or variable families. Frontend formatting is pinned to Prettier 3.9.6
 with `npm run format:check`; all source/config files pass, including Windows
 checkout line endings through `endOfLine: auto`. Frontend lint,
 typecheck, Vitest 4.1.10 tests (11 files/17 tests), build, and
-`npm audit --audit-level=high` pass with zero reported vulnerabilities. The
+`npm audit --audit-level=high` pass with zero reported vulnerabilities. OSV
+Scanner 2.5.1 also scanned the frontend lockfile with zero findings. The
 Vitest upgrade removed the previously reported critical/high Vite/esbuild
 dependency findings; the Live Tail test mock was updated to use a constructable
 function under Vitest 4.
@@ -1386,7 +1394,7 @@ deliberately limited to repository-wide stable checks (UTF-8, tabs, EOF, and a
 240-character ceiling); stricter import/console rules are not enabled because
 existing test/example/SDK conventions intentionally use them. Java formatter,
 Gradle dependency vulnerability scanning, license review, and the remote
-Gitleaks/Dependency Review jobs still need a tool-backed result. The local
+Dependency Review job still need a tool-backed result. The local
 production backend and frontend images built from the release branch and Docker
 Scout reported `0C/0H` fixable findings for both; the CI container job now
 enforces the same critical/high fail-fast contract. The current hardening image
@@ -1861,7 +1869,7 @@ owner-provisioned integration evidence, so they remain partial.
 - [~] HTTPS enabled;
 - [x] MongoDB not public;
 - [~] metrics protected;
-- [~] secret scanning passes.
+- [x] secret scanning passes.
 
 ---
 
@@ -1930,8 +1938,8 @@ owner-provisioned integration evidence, so they remain partial.
 
 - [x] README matches real commands;
 - [x] AGENT instructions match real repository;
-- [~] docs 00–09 match implementation;
-- [~] API contracts match routes;
+- [x] docs 00–09 match implementation;
+- [x] API contracts match routes;
 - [x] database docs match collections/indexes;
 - [x] deployment docs match actual topology;
 - [x] limitations are explicit;
@@ -1939,11 +1947,13 @@ owner-provisioned integration evidence, so they remain partial.
 - [x] V1/V2 boundary is clear;
 - [x] changelog/release notes prepared.
 
-Evidence (2026-08-23): the release, backup/restore, graceful-shutdown, and
+Evidence (2026-08-25): the release, backup/restore, graceful-shutdown, and
 incident procedures are synchronized with the implementation and linked from
-the deployment documentation. Remaining documentation partials are the
-repository-wide route/API and docs 00–09 audit, which should be closed after
-the final external integration evidence is available.
+the deployment documentation. The docs 00–09 audit is complete locally;
+`05_API.md` inventories every implemented controller route and its serialized
+response shape, while the remaining external browser/provider/deployment
+acceptance items are kept in their own sections and are not used to weaken
+this documentation result.
 
 ---
 
