@@ -1730,13 +1730,12 @@ inspection, and a clean production validation remain deployment evidence items.
 
 - [~] A failing critical test or security check prevents release.
 
-Evidence (2026-08-25): quality-gates run `32864874445` passed backend
-tests/static checks/build, frontend format/lint/typecheck/tests/build/npm
-audit, Gitleaks, production image builds, and both Trivy critical/high fixable
-scans on the direct-push branch. The new push-triggered dependency job uses the
-committed Gradle lockfiles plus `frontend/package-lock.json`; the matching local
-OSV-Scanner run found no vulnerabilities. Browser E2E remains blocked by the
-approved in-app browser runtime and is not silently treated as passed.
+Evidence (2026-08-25): quality-gates run `32870116468` passed all five direct-push
+jobs: backend tests/static checks/build, frontend format/lint/typecheck/tests/build/
+`npm audit`, committed-lockfile dependency/license scan, Gitleaks, production image
+builds, and both Trivy critical/high fixable scans. The matching local OSV-Scanner
+run found no vulnerabilities. Browser E2E remains blocked by the approved in-app
+browser runtime and is not silently treated as passed.
 
 ---
 
