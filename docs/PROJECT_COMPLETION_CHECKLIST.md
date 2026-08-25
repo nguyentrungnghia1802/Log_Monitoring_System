@@ -1491,7 +1491,7 @@ exist.
 
 - [x] 1000 single requests vs equivalent batch ingestion;
 - [x] batch sizes 100/500 (1000 is above the V1 hard cap) where practical;
-- [ ] worker counts 2/4/8 where practical;
+- [x] worker counts 2/4/8 where practical;
 - [ ] index alternatives where needed.
 
 ### Exit criteria
@@ -1510,6 +1510,15 @@ request returned HTTP 202 and no event was rejected. A batch size of 1,000 is
 intentionally not measured because the V1 validation hard cap is 500 events;
 the comparison therefore covers all practical configured sizes without
 claiming an unsupported configuration.
+
+The same bounded saturation scenario was also run with worker counts 2, 4,
+and 8. It completed with p95 `153.232/131.844/133.169 ms` and accepted
+throughput `105.070/105.351/105.359 events/sec`, respectively. The saturation
+scenario generates 5,000 submissions; with the default per-key token bucket
+(`100 requests/sec`, burst `200`), the observed rejects are admission-rate
+limiting rather than proof of queue failure. This closes the configured worker
+comparison only; maximum stable throughput and production worker sizing remain
+open until a longer run with explicitly tuned rate limits and telemetry.
 
 Evidence (2026-08-23 local baseline): on a 16-vCPU Windows host with Java
 21, MongoDB 7.0 in the local Compose container, default queue capacity 50,000,
