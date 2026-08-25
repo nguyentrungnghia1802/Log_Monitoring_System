@@ -1393,8 +1393,10 @@ upgrade-safe Mongo index migration was added. The rule set is
 deliberately limited to repository-wide stable checks (UTF-8, tabs, EOF, and a
 240-character ceiling); stricter import/console rules are not enabled because
 existing test/example/SDK conventions intentionally use them. Java formatter,
-Gradle dependency vulnerability scanning, license review, and the remote
-Dependency Review job still need a tool-backed result. The local
+Gradle dependency vulnerability scanning, and license review still need a
+tool-backed result. Dependabot automation is intentionally disabled; the
+direct-push quality workflow retains Gitleaks, npm audit, OSV,
+and container scanning. The local
 production backend and frontend images built from the release branch and Docker
 Scout reported `0C/0H` fixable findings for both; the CI container job now
 enforces the same critical/high fail-fast contract. The current hardening image
@@ -1723,8 +1725,8 @@ inspection, and a clean production validation remain deployment evidence items.
 - [~] A failing critical test or security check prevents release.
 
 Evidence (2026-08-23): the quality workflow runs backend/frontend gates,
-Gitleaks, dependency review/npm audit, and now builds/scans both production
-images with Docker Scout critical/high fail-fast checks. Local backend and
+Gitleaks/npm audit and now builds/scans both production images with Docker
+Scout critical/high fail-fast checks on pushed branches. Local backend and
 frontend gates pass; browser E2E remains blocked by the approved in-app browser
 runtime and is not silently treated as passed.
 

@@ -484,10 +484,9 @@ When autonomous development is allowed for this repository, follow this workflow
 9. Stage only files related to the completed work.
 10. Create a Conventional Commit referencing the completed checklist slice.
 11. Push the feature branch.
-12. If the repository uses Pull Requests:
-    - create or update the Pull Request;
-    - resolve review comments if present;
-    - merge only after all required checks pass.
+12. Merge the feature branch directly into the local default branch with
+    `--no-ff` after all required checks pass; this repository uses direct
+    branch delivery.
 13. After merge:
     - synchronize the local default branch;
     - verify the working tree is clean;
@@ -542,8 +541,9 @@ If autonomous workflow is enabled for this repository:
 
 - commit after every completed checklist slice;
 - push the feature branch;
-- create or update the Pull Request if applicable;
-- merge after required checks succeed;
+- merge the feature branch directly into the default branch with `--no-ff`
+  after required checks succeed;
+- push the updated default branch;
 - continue automatically with the next highest-priority incomplete checklist slice.
 - Never commit `.env`, secrets, database dumps, generated load-test output, or production logs.
 - Before committing, inspect staged changes.
@@ -600,9 +600,9 @@ Commit
         ↓
 Push
         ↓
-Create/Update Pull Request (if applicable)
+Merge feature branch directly into main (--no-ff)
         ↓
-Merge after required checks
+Push main after required checks
         ↓
 Synchronize main/default branch
         ↓
