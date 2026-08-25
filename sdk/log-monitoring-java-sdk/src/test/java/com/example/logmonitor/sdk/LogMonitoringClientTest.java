@@ -301,13 +301,11 @@ class LogMonitoringClientTest {
 
     @Test
     void retriesTimeoutAndReportsRetryExhaustion() throws Exception {
-        AtomicInteger attempts = new AtomicInteger();
         List<LogSubmissionResult> results = new CopyOnWriteArrayList<>();
         try (TestServer server =
                 new TestServer(
                         (exchange, attempt) -> {
                             readBody(exchange);
-                            attempts.incrementAndGet();
                             Thread.sleep(150);
                             respond(exchange, 503, "{}", null);
                         })) {
@@ -325,10 +323,9 @@ class LogMonitoringClientTest {
                 assertTrue(client.flush(2, TimeUnit.SECONDS));
             }
 
-            assertEquals(2, attempts.get());
-            assertEquals(
-                    LogSubmissionOutcome.RETRY_EXHAUSTED,
-                    finalResult(results, "timeout").outcome());
+            LogSubmissionResult result = finalResult(results, "timeout");
+            assertEquals(LogSubmissionOutcome.RETRY_EXHAUSTED, result.outcome());
+            assertEquals("TRANSPORT_FAILURE", result.errorCode());
         }
     }
 

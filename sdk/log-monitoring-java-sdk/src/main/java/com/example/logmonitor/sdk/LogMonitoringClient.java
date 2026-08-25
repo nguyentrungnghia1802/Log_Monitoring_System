@@ -295,12 +295,14 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
                     continue;
                 }
 
-                // An interrupt may only have been the flush wake-up signal
-                // delivered just after poll returned. Do not carry that
-                // signal into HttpClient.send(), where it would abort a real
-                // request and masquerade as a transport failure.
-                Thread.interrupted();
                 activeWork.set(true);
+                // An interrupt may only have been the flush wake-up signal
+                // delivered just after poll returned. Mark the worker active
+                // before consuming it so flush() cannot race between clearing
+                // the signal and setting activeWork, then carry that signal
+                // into HttpClient.send() where it would abort a real request
+                // and masquerade as a transport failure.
+                Thread.interrupted();
                 List<QueuedEvent> batch = collectBatch(first);
                 BatchResult result = sendBatchWithRetry(batch);
                 for (QueuedEvent event : batch) {
