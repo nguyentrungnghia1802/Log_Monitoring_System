@@ -7,12 +7,11 @@ import com.example.logmonitor.auth.domain.User;
 import com.example.logmonitor.auth.domain.UserRepository;
 import com.example.logmonitor.organization.domain.Organization;
 import com.example.logmonitor.organization.domain.OrganizationRepository;
+import java.util.Objects;
+import java.util.Optional;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
-
-import java.util.Objects;
-import java.util.Optional;
 
 @Service
 public class OrganizationAuthorizationService {
@@ -22,23 +21,23 @@ public class OrganizationAuthorizationService {
     private final OrganizationRepository organizationRepository;
 
     public OrganizationAuthorizationService(
-        UserRepository userRepository,
-        ProjectMembershipRepository membershipRepository,
-        OrganizationRepository organizationRepository
-    ) {
+            UserRepository userRepository,
+            ProjectMembershipRepository membershipRepository,
+            OrganizationRepository organizationRepository) {
         this.userRepository = userRepository;
         this.membershipRepository = membershipRepository;
         this.organizationRepository = organizationRepository;
     }
 
-    public AuthorizationDecision authorize(Authentication authentication, String organizationId, Permission permission) {
+    public AuthorizationDecision authorize(
+            Authentication authentication, String organizationId, Permission permission) {
         Optional<User> currentUser = resolveCurrentUser(authentication, organizationId);
         if (currentUser.isEmpty()) {
             return authentication == null
-                || !authentication.isAuthenticated()
-                || authentication instanceof AnonymousAuthenticationToken
-                ? AuthorizationDecision.unauthenticated()
-                : AuthorizationDecision.denied();
+                            || !authentication.isAuthenticated()
+                            || authentication instanceof AnonymousAuthenticationToken
+                    ? AuthorizationDecision.unauthenticated()
+                    : AuthorizationDecision.denied();
         }
 
         if (permission == Permission.READ || isOrganizationAdmin(currentUser.get())) {
@@ -49,20 +48,24 @@ public class OrganizationAuthorizationService {
 
     public Optional<User> resolveCurrentUser(Authentication authentication, String organizationId) {
         if (authentication == null
-            || !authentication.isAuthenticated()
-            || authentication instanceof AnonymousAuthenticationToken
-            || !(authentication.getPrincipal() instanceof JwtService.UserPrincipal principal)) {
+                || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken
+                || !(authentication.getPrincipal() instanceof JwtService.UserPrincipal principal)) {
             return Optional.empty();
         }
 
-        return organizationRepository.findById(organizationId)
-            .filter(Organization::isActive)
-            .flatMap(organization -> userRepository.findById(principal.userId()))
-            .filter(User::isActive)
-            .filter(user -> user.getOrganizationId() != null)
-            .filter(user -> principal.organizationId() != null)
-            .filter(user -> Objects.equals(user.getOrganizationId(), organizationId))
-            .filter(user -> Objects.equals(user.getOrganizationId(), principal.organizationId()));
+        return organizationRepository
+                .findById(organizationId)
+                .filter(Organization::isActive)
+                .flatMap(organization -> userRepository.findById(principal.userId()))
+                .filter(User::isActive)
+                .filter(user -> user.getOrganizationId() != null)
+                .filter(user -> principal.organizationId() != null)
+                .filter(user -> Objects.equals(user.getOrganizationId(), organizationId))
+                .filter(
+                        user ->
+                                Objects.equals(
+                                        user.getOrganizationId(), principal.organizationId()));
     }
 
     public boolean isOrganizationAdmin(User user) {
@@ -73,8 +76,9 @@ public class OrganizationAuthorizationService {
             return true;
         }
         // Compatibility for users created before organizationRole was persisted.
-        return user.getId() != null && membershipRepository.findByUserId(user.getId()).stream()
-            .anyMatch(membership -> membership.getRole() == Role.ORGANIZATION_ADMIN);
+        return user.getId() != null
+                && membershipRepository.findByUserId(user.getId()).stream()
+                        .anyMatch(membership -> membership.getRole() == Role.ORGANIZATION_ADMIN);
     }
 
     public enum Permission {

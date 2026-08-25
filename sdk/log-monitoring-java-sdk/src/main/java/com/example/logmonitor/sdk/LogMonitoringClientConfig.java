@@ -6,9 +6,9 @@ import java.util.function.Consumer;
 /**
  * Bounded configuration for the Java source SDK.
  *
- * <p>All limits are deliberately local to the SDK. A successful HTTP 202 is
- * still only server admission to the platform's bounded in-memory queue; it
- * is never reported as durable MongoDB persistence.</p>
+ * <p>All limits are deliberately local to the SDK. A successful HTTP 202 is still only server
+ * admission to the platform's bounded in-memory queue; it is never reported as durable MongoDB
+ * persistence.
  */
 public class LogMonitoringClientConfig {
     private String endpoint = "http://localhost:8080";
@@ -32,51 +32,65 @@ public class LogMonitoringClientConfig {
     private int maxTagEntries = 32;
     private int maxContextKeyLength = 64;
     private int maxContextValueLength = 512;
-    private Consumer<LogSubmissionResult> resultListener = result -> { };
+    private Consumer<LogSubmissionResult> resultListener = result -> {};
 
-    public String getEndpoint() { return endpoint; }
+    public String getEndpoint() {
+        return endpoint;
+    }
 
     public LogMonitoringClientConfig setEndpoint(String endpoint) {
         this.endpoint = requireText(endpoint, "endpoint");
         return this;
     }
 
-    public String getApiKey() { return apiKey; }
+    public String getApiKey() {
+        return apiKey;
+    }
 
     public LogMonitoringClientConfig setApiKey(String apiKey) {
         this.apiKey = apiKey;
         return this;
     }
 
-    public String getService() { return service; }
+    public String getService() {
+        return service;
+    }
 
     public LogMonitoringClientConfig setService(String service) {
         this.service = requireText(service, "service");
         return this;
     }
 
-    public String getEnvironment() { return environment; }
+    public String getEnvironment() {
+        return environment;
+    }
 
     public LogMonitoringClientConfig setEnvironment(String environment) {
         this.environment = requireText(environment, "environment");
         return this;
     }
 
-    public int getQueueCapacity() { return queueCapacity; }
+    public int getQueueCapacity() {
+        return queueCapacity;
+    }
 
     public LogMonitoringClientConfig setQueueCapacity(int queueCapacity) {
         this.queueCapacity = requirePositive(queueCapacity, "queueCapacity");
         return this;
     }
 
-    public int getBatchSize() { return batchSize; }
+    public int getBatchSize() {
+        return batchSize;
+    }
 
     public LogMonitoringClientConfig setBatchSize(int batchSize) {
         this.batchSize = requirePositive(batchSize, "batchSize");
         return this;
     }
 
-    public long getMaxWaitMs() { return maxWaitMs; }
+    public long getMaxWaitMs() {
+        return maxWaitMs;
+    }
 
     public LogMonitoringClientConfig setMaxWaitMs(long maxWaitMs) {
         this.maxWaitMs = requirePositive(maxWaitMs, "maxWaitMs");
@@ -84,107 +98,140 @@ public class LogMonitoringClientConfig {
     }
 
     /** Maximum number of HTTP attempts for one batch, including the first. */
-    public int getMaxRetries() { return maxRetries; }
+    public int getMaxRetries() {
+        return maxRetries;
+    }
 
     public LogMonitoringClientConfig setMaxRetries(int maxRetries) {
         this.maxRetries = requirePositive(maxRetries, "maxRetries");
         return this;
     }
 
-    public long getBackoffMs() { return backoffMs; }
+    public long getBackoffMs() {
+        return backoffMs;
+    }
 
     public LogMonitoringClientConfig setBackoffMs(long backoffMs) {
         this.backoffMs = requireNonNegative(backoffMs, "backoffMs");
         return this;
     }
 
-    public long getMaxBackoffMs() { return maxBackoffMs; }
+    public long getMaxBackoffMs() {
+        return maxBackoffMs;
+    }
 
     public LogMonitoringClientConfig setMaxBackoffMs(long maxBackoffMs) {
         this.maxBackoffMs = requireNonNegative(maxBackoffMs, "maxBackoffMs");
         return this;
     }
 
-    public long getJitterMs() { return jitterMs; }
+    public long getJitterMs() {
+        return jitterMs;
+    }
 
     public LogMonitoringClientConfig setJitterMs(long jitterMs) {
         this.jitterMs = requireNonNegative(jitterMs, "jitterMs");
         return this;
     }
 
-    public long getMaxRetryAfterMs() { return maxRetryAfterMs; }
+    public long getMaxRetryAfterMs() {
+        return maxRetryAfterMs;
+    }
 
     public LogMonitoringClientConfig setMaxRetryAfterMs(long maxRetryAfterMs) {
         this.maxRetryAfterMs = requireNonNegative(maxRetryAfterMs, "maxRetryAfterMs");
         return this;
     }
 
-    public long getRequestTimeoutMs() { return requestTimeoutMs; }
+    public long getRequestTimeoutMs() {
+        return requestTimeoutMs;
+    }
 
     public LogMonitoringClientConfig setRequestTimeoutMs(long requestTimeoutMs) {
         this.requestTimeoutMs = requirePositive(requestTimeoutMs, "requestTimeoutMs");
         return this;
     }
 
-    public long getFlushTimeoutMs() { return flushTimeoutMs; }
+    public long getFlushTimeoutMs() {
+        return flushTimeoutMs;
+    }
 
     public LogMonitoringClientConfig setFlushTimeoutMs(long flushTimeoutMs) {
         this.flushTimeoutMs = requirePositive(flushTimeoutMs, "flushTimeoutMs");
         return this;
     }
 
-    public int getMaxMessageLength() { return maxMessageLength; }
+    public int getMaxMessageLength() {
+        return maxMessageLength;
+    }
 
     public LogMonitoringClientConfig setMaxMessageLength(int maxMessageLength) {
         this.maxMessageLength = requirePositive(maxMessageLength, "maxMessageLength");
         return this;
     }
 
-    public int getMaxExceptionMessageLength() { return maxExceptionMessageLength; }
+    public int getMaxExceptionMessageLength() {
+        return maxExceptionMessageLength;
+    }
 
     public LogMonitoringClientConfig setMaxExceptionMessageLength(int maxExceptionMessageLength) {
-        this.maxExceptionMessageLength = requirePositive(maxExceptionMessageLength, "maxExceptionMessageLength");
+        this.maxExceptionMessageLength =
+                requirePositive(maxExceptionMessageLength, "maxExceptionMessageLength");
         return this;
     }
 
-    public int getMaxStackTraceLength() { return maxStackTraceLength; }
+    public int getMaxStackTraceLength() {
+        return maxStackTraceLength;
+    }
 
     public LogMonitoringClientConfig setMaxStackTraceLength(int maxStackTraceLength) {
         this.maxStackTraceLength = requirePositive(maxStackTraceLength, "maxStackTraceLength");
         return this;
     }
 
-    public int getMaxContextEntries() { return maxContextEntries; }
+    public int getMaxContextEntries() {
+        return maxContextEntries;
+    }
 
     public LogMonitoringClientConfig setMaxContextEntries(int maxContextEntries) {
         this.maxContextEntries = requirePositive(maxContextEntries, "maxContextEntries");
         return this;
     }
 
-    public int getMaxTagEntries() { return maxTagEntries; }
+    public int getMaxTagEntries() {
+        return maxTagEntries;
+    }
 
     public LogMonitoringClientConfig setMaxTagEntries(int maxTagEntries) {
         this.maxTagEntries = requirePositive(maxTagEntries, "maxTagEntries");
         return this;
     }
 
-    public int getMaxContextKeyLength() { return maxContextKeyLength; }
+    public int getMaxContextKeyLength() {
+        return maxContextKeyLength;
+    }
 
     public LogMonitoringClientConfig setMaxContextKeyLength(int maxContextKeyLength) {
         this.maxContextKeyLength = requirePositive(maxContextKeyLength, "maxContextKeyLength");
         return this;
     }
 
-    public int getMaxContextValueLength() { return maxContextValueLength; }
+    public int getMaxContextValueLength() {
+        return maxContextValueLength;
+    }
 
     public LogMonitoringClientConfig setMaxContextValueLength(int maxContextValueLength) {
-        this.maxContextValueLength = requirePositive(maxContextValueLength, "maxContextValueLength");
+        this.maxContextValueLength =
+                requirePositive(maxContextValueLength, "maxContextValueLength");
         return this;
     }
 
-    public Consumer<LogSubmissionResult> getResultListener() { return resultListener; }
+    public Consumer<LogSubmissionResult> getResultListener() {
+        return resultListener;
+    }
 
-    public LogMonitoringClientConfig setResultListener(Consumer<LogSubmissionResult> resultListener) {
+    public LogMonitoringClientConfig setResultListener(
+            Consumer<LogSubmissionResult> resultListener) {
         this.resultListener = Objects.requireNonNull(resultListener, "resultListener");
         return this;
     }

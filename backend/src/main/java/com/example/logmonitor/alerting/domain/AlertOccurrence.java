@@ -1,20 +1,20 @@
 package com.example.logmonitor.alerting.domain;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-
 @Document(collection = "alert_occurrences")
-@CompoundIndex(name = "idx_alert_occurrences_project_triggered", def = "{'project_id': 1, 'triggered_at': -1}")
+@CompoundIndex(
+        name = "idx_alert_occurrences_project_triggered",
+        def = "{'project_id': 1, 'triggered_at': -1}")
 public class AlertOccurrence {
 
-    @Id
-    private String id;
+    @Id private String id;
 
     @Field("rule_id")
     private String ruleId;
@@ -66,9 +66,21 @@ public class AlertOccurrence {
 
     public AlertOccurrence() {}
 
-    public AlertOccurrence(String id, String ruleId, String ruleName, String projectId, Instant triggeredAt,
-                           Instant windowStart, Instant windowEnd, long observedValue, long threshold,
-                           String status, String deliveryStatus, int attemptCount, Instant lastAttemptAt, String lastError) {
+    public AlertOccurrence(
+            String id,
+            String ruleId,
+            String ruleName,
+            String projectId,
+            Instant triggeredAt,
+            Instant windowStart,
+            Instant windowEnd,
+            long observedValue,
+            long threshold,
+            String status,
+            String deliveryStatus,
+            int attemptCount,
+            Instant lastAttemptAt,
+            String lastError) {
         this.id = id;
         this.ruleId = ruleId;
         this.ruleName = ruleName;
@@ -85,53 +97,133 @@ public class AlertOccurrence {
         this.lastError = lastError;
     }
 
-    public String getId() { return id; }
-    public void setId(String id) { this.id = id; }
+    public String getId() {
+        return id;
+    }
 
-    public String getRuleId() { return ruleId; }
-    public void setRuleId(String ruleId) { this.ruleId = ruleId; }
+    public void setId(String id) {
+        this.id = id;
+    }
 
-    public String getRuleName() { return ruleName; }
-    public void setRuleName(String ruleName) { this.ruleName = ruleName; }
+    public String getRuleId() {
+        return ruleId;
+    }
 
-    public String getProjectId() { return projectId; }
-    public void setProjectId(String projectId) { this.projectId = projectId; }
+    public void setRuleId(String ruleId) {
+        this.ruleId = ruleId;
+    }
 
-    public Instant getTriggeredAt() { return triggeredAt; }
-    public void setTriggeredAt(Instant triggeredAt) { this.triggeredAt = triggeredAt; }
+    public String getRuleName() {
+        return ruleName;
+    }
 
-    public Instant getWindowStart() { return windowStart; }
-    public void setWindowStart(Instant windowStart) { this.windowStart = windowStart; }
+    public void setRuleName(String ruleName) {
+        this.ruleName = ruleName;
+    }
 
-    public Instant getWindowEnd() { return windowEnd; }
-    public void setWindowEnd(Instant windowEnd) { this.windowEnd = windowEnd; }
+    public String getProjectId() {
+        return projectId;
+    }
 
-    public long getObservedValue() { return observedValue; }
-    public void setObservedValue(long observedValue) { this.observedValue = observedValue; }
+    public void setProjectId(String projectId) {
+        this.projectId = projectId;
+    }
 
-    public long getThreshold() { return threshold; }
-    public void setThreshold(long threshold) { this.threshold = threshold; }
+    public Instant getTriggeredAt() {
+        return triggeredAt;
+    }
 
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public void setTriggeredAt(Instant triggeredAt) {
+        this.triggeredAt = triggeredAt;
+    }
 
-    public String getDeliveryStatus() { return deliveryStatus; }
-    public void setDeliveryStatus(String deliveryStatus) { this.deliveryStatus = deliveryStatus; }
+    public Instant getWindowStart() {
+        return windowStart;
+    }
 
-    public int getAttemptCount() { return attemptCount; }
-    public void setAttemptCount(int attemptCount) { this.attemptCount = attemptCount; }
+    public void setWindowStart(Instant windowStart) {
+        this.windowStart = windowStart;
+    }
 
-    public Instant getLastAttemptAt() { return lastAttemptAt; }
-    public void setLastAttemptAt(Instant lastAttemptAt) { this.lastAttemptAt = lastAttemptAt; }
+    public Instant getWindowEnd() {
+        return windowEnd;
+    }
 
-    public String getLastError() { return lastError; }
-    public void setLastError(String lastError) { this.lastError = lastError; }
+    public void setWindowEnd(Instant windowEnd) {
+        this.windowEnd = windowEnd;
+    }
 
-    public Instant getAcknowledgedAt() { return acknowledgedAt; }
-    public void setAcknowledgedAt(Instant acknowledgedAt) { this.acknowledgedAt = acknowledgedAt; }
+    public long getObservedValue() {
+        return observedValue;
+    }
 
-    public String getAcknowledgedBy() { return acknowledgedBy; }
-    public void setAcknowledgedBy(String acknowledgedBy) { this.acknowledgedBy = acknowledgedBy; }
+    public void setObservedValue(long observedValue) {
+        this.observedValue = observedValue;
+    }
+
+    public long getThreshold() {
+        return threshold;
+    }
+
+    public void setThreshold(long threshold) {
+        this.threshold = threshold;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public String getDeliveryStatus() {
+        return deliveryStatus;
+    }
+
+    public void setDeliveryStatus(String deliveryStatus) {
+        this.deliveryStatus = deliveryStatus;
+    }
+
+    public int getAttemptCount() {
+        return attemptCount;
+    }
+
+    public void setAttemptCount(int attemptCount) {
+        this.attemptCount = attemptCount;
+    }
+
+    public Instant getLastAttemptAt() {
+        return lastAttemptAt;
+    }
+
+    public void setLastAttemptAt(Instant lastAttemptAt) {
+        this.lastAttemptAt = lastAttemptAt;
+    }
+
+    public String getLastError() {
+        return lastError;
+    }
+
+    public void setLastError(String lastError) {
+        this.lastError = lastError;
+    }
+
+    public Instant getAcknowledgedAt() {
+        return acknowledgedAt;
+    }
+
+    public void setAcknowledgedAt(Instant acknowledgedAt) {
+        this.acknowledgedAt = acknowledgedAt;
+    }
+
+    public String getAcknowledgedBy() {
+        return acknowledgedBy;
+    }
+
+    public void setAcknowledgedBy(String acknowledgedBy) {
+        this.acknowledgedBy = acknowledgedBy;
+    }
 
     public List<DeliveryAttempt> getDeliveryAttempts() {
         if (deliveryAttempts == null) {
@@ -141,7 +233,8 @@ public class AlertOccurrence {
     }
 
     public void setDeliveryAttempts(List<DeliveryAttempt> deliveryAttempts) {
-        this.deliveryAttempts = deliveryAttempts == null ? new ArrayList<>() : new ArrayList<>(deliveryAttempts);
+        this.deliveryAttempts =
+                deliveryAttempts == null ? new ArrayList<>() : new ArrayList<>(deliveryAttempts);
     }
 
     public void addDeliveryAttempt(DeliveryAttempt attempt) {
@@ -149,10 +242,9 @@ public class AlertOccurrence {
     }
 
     public record DeliveryAttempt(
-        int attemptNumber,
-        String provider,
-        Instant attemptedAt,
-        String status,
-        String errorSummary
-    ) {}
+            int attemptNumber,
+            String provider,
+            Instant attemptedAt,
+            String status,
+            String errorSummary) {}
 }

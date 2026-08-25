@@ -5,5 +5,4 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 @EnableConfigurationProperties(LogQueryProperties.class)
-public class LogQueryConfig {
-}
+public class LogQueryConfig {}

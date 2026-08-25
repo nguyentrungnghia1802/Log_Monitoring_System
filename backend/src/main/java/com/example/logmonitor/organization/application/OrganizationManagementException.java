@@ -17,6 +17,11 @@ public class OrganizationManagementException extends RuntimeException {
         this.kind = kind;
     }
 
-    public String getCode() { return code; }
-    public Kind getKind() { return kind; }
+    public String getCode() {
+        return code;
+    }
+
+    public Kind getKind() {
+        return kind;
+    }
 }

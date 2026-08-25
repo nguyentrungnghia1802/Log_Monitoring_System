@@ -46,6 +46,20 @@ jobs:
           MONGODB_URI: mongodb://root:example_password@localhost:27017/log_monitor_test?authSource=admin
         run: bash ./gradlew clean check build --no-parallel
 
+  dependency-scan:
+    name: Dependency vulnerability and license scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Scan committed lockfiles
+        run: >-
+          docker run --rm
+          --mount type=bind,source=${{ github.workspace }},target=/src,readonly
+          ghcr.io/google/osv-scanner@sha256:8108ae94eadea5a02c9bec6e646909d5b790b44bd62d7f5b7f0b1d6d0ffc7734
+          scan source --recursive --licenses /src
+
   frontend:
     name: Frontend checks
     runs-on: ubuntu-latest

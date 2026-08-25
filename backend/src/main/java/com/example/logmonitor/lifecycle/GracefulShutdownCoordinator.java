@@ -4,26 +4,24 @@ import com.example.logmonitor.ingestion.infrastructure.IngestionQueue;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.availability.AvailabilityChangeEvent;
+import org.springframework.boot.availability.ReadinessState;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.context.event.EventListener;
-import org.springframework.boot.availability.AvailabilityChangeEvent;
-import org.springframework.boot.availability.ReadinessState;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
-
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Coordinates the application-level part of graceful shutdown.
  *
- * <p>Spring Boot's web-server shutdown prevents new socket work, but the
- * ingestion queue also needs an application gate so requests already being
- * dispatched cannot admit new in-memory events after readiness is withdrawn.
- * The context-closed event is the common boundary for SIGTERM and an explicit
- * application close in tests.</p>
+ * <p>Spring Boot's web-server shutdown prevents new socket work, but the ingestion queue also needs
+ * an application gate so requests already being dispatched cannot admit new in-memory events after
+ * readiness is withdrawn. The context-closed event is the common boundary for SIGTERM and an
+ * explicit application close in tests.
  */
 @Component
 public class GracefulShutdownCoordinator {
@@ -36,18 +34,21 @@ public class GracefulShutdownCoordinator {
     private final AtomicBoolean acceptingTraffic = new AtomicBoolean(true);
 
     public GracefulShutdownCoordinator(
-        ApplicationEventPublisher eventPublisher,
-        IngestionQueue ingestionQueue,
-        MeterRegistry meterRegistry
-    ) {
+            ApplicationEventPublisher eventPublisher,
+            IngestionQueue ingestionQueue,
+            MeterRegistry meterRegistry) {
         this.eventPublisher = eventPublisher;
         this.ingestionQueue = ingestionQueue;
-        this.shutdownStartedCounter = Counter.builder("application.shutdown.started")
-            .description("Number of graceful shutdown sequences started")
-            .register(meterRegistry);
-        Gauge.builder("application.shutdown.accepting", acceptingTraffic, value -> value.get() ? 1 : 0)
-            .description("Whether the application still accepts new traffic")
-            .register(meterRegistry);
+        this.shutdownStartedCounter =
+                Counter.builder("application.shutdown.started")
+                        .description("Number of graceful shutdown sequences started")
+                        .register(meterRegistry);
+        Gauge.builder(
+                        "application.shutdown.accepting",
+                        acceptingTraffic,
+                        value -> value.get() ? 1 : 0)
+                .description("Whether the application still accepts new traffic")
+                .register(meterRegistry);
     }
 
     @EventListener
@@ -64,9 +65,11 @@ public class GracefulShutdownCoordinator {
         shutdownStartedCounter.increment();
         // Readiness must be withdrawn before queue admission is closed so load
         // balancers stop routing traffic before the final producer gate.
-        eventPublisher.publishEvent(new AvailabilityChangeEvent<>(this, ReadinessState.REFUSING_TRAFFIC));
+        eventPublisher.publishEvent(
+                new AvailabilityChangeEvent<>(this, ReadinessState.REFUSING_TRAFFIC));
         ingestionQueue.stopAccepting();
-        log.info("Graceful shutdown started: readiness=REFUSING_TRAFFIC, ingestion admission=STOPPED");
+        log.info(
+                "Graceful shutdown started: readiness=REFUSING_TRAFFIC, ingestion admission=STOPPED");
     }
 
     public boolean isAcceptingTraffic() {

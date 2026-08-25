@@ -1357,15 +1357,15 @@ isolation E2E evidence.
 
 ### Tasks
 
-- [~] Java formatting;
+- [x] Java formatting;
 - [x] frontend formatting;
 - [x] Java static analysis;
 - [x] frontend lint;
 - [x] typecheck;
-- [~] dependency vulnerability scanning;
+- [x] dependency vulnerability scanning;
 - [x] secret scanning;
 - [x] container/image scanning;
-- [ ] license review where needed;
+- [~] license review where needed;
 - [x] fail CI on high-severity actionable findings;
 - [x] document narrow exceptions.
 
@@ -1389,21 +1389,26 @@ function under Vitest 4.
 
 Backend Checkstyle 10.21.4 runs for the application and all Java subprojects;
 `checkstyleMain`, `checkstyleTest`, `check`, and `build` pass after the
-upgrade-safe Mongo index migration was added. The rule set is
-deliberately limited to repository-wide stable checks (UTF-8, tabs, EOF, and a
-240-character ceiling); stricter import/console rules are not enabled because
-existing test/example/SDK conventions intentionally use them. Java formatter,
-Gradle dependency vulnerability scanning, and license review still need a
-tool-backed result. Dependabot automation is intentionally disabled; the
-direct-push quality workflow retains Gitleaks, npm audit, OSV,
-and container scanning. The local
+upgrade-safe Mongo index migration was added. Spotless 8.10.0 with
+`google-java-format` 1.28.0 in AOSP mode formats the application, SDK, starter,
+and demo sources, and `spotlessCheck` is part of every Java `check` task. The
+rule set is deliberately limited to repository-wide stable checks (UTF-8,
+tabs, EOF, and a 240-character ceiling); stricter import/console rules are not
+enabled because existing test/example/SDK conventions intentionally use them.
+Gradle dependency locking is committed as four `gradle.lockfile` files.
+OSV-Scanner scanned 494 directories and all five committed lockfiles with no
+known vulnerability findings. Dependabot automation is intentionally disabled;
+the direct-push quality workflow retains Gitleaks, npm audit, OSV, and
+container scanning. The local
 production backend and frontend images built from the release branch and Docker
 Scout reported `0C/0H` fixable findings for both; the CI container job uses
 Trivy with the same critical/high fixable fail-fast contract. The current
 hardening image tags `v0.1.0-b2-hardening` also built successfully, passed
 Nginx configuration validation, production Compose config validation, and
 Docker Scout `0C/0H` checks for backend (271 packages) and frontend (29
-packages).
+packages). The OSV license inventory is technically generated, but it contains
+44 `non-standard` package metadata entries and four `WTFPL` entries that still
+require explicit legal/owner review before the license item can be closed.
 
 ---
 
@@ -1715,7 +1720,7 @@ inspection, and a clean production validation remain deployment evidence items.
 - [x] frontend tests;
 - [x] frontend build;
 - [!] E2E critical flow;
-- [~] dependency audit;
+- [x] dependency audit;
 - [x] secret scan;
 - [x] container build;
 - [x] container scan;
@@ -1725,11 +1730,12 @@ inspection, and a clean production validation remain deployment evidence items.
 
 - [~] A failing critical test or security check prevents release.
 
-Evidence (2026-08-25): quality-gates run `32864874445` passed backend
-tests/static checks/build, frontend format/lint/typecheck/tests/build/npm
-audit, Gitleaks, production image builds, and both Trivy critical/high fixable
-scans on the direct-push branch. Browser E2E remains blocked by the approved
-in-app browser runtime and is not silently treated as passed.
+Evidence (2026-08-25): quality-gates run `32870116468` passed all five direct-push
+jobs: backend tests/static checks/build, frontend format/lint/typecheck/tests/build/
+`npm audit`, committed-lockfile dependency/license scan, Gitleaks, production image
+builds, and both Trivy critical/high fixable scans. The matching local OSV-Scanner
+run found no vulnerabilities. Browser E2E remains blocked by the approved in-app
+browser runtime and is not silently treated as passed.
 
 ---
 

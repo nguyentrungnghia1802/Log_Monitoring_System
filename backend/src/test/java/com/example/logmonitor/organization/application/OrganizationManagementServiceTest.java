@@ -1,19 +1,5 @@
 package com.example.logmonitor.organization.application;
 
-import com.example.logmonitor.audit.application.AuditService;
-import com.example.logmonitor.auth.domain.ProjectMembershipRepository;
-import com.example.logmonitor.auth.domain.Role;
-import com.example.logmonitor.auth.domain.User;
-import com.example.logmonitor.auth.domain.UserRepository;
-import com.example.logmonitor.organization.domain.Organization;
-import com.example.logmonitor.organization.domain.OrganizationRepository;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.security.crypto.password.PasswordEncoder;
-
-import java.util.List;
-import java.util.Optional;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -21,6 +7,19 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import com.example.logmonitor.audit.application.AuditService;
+import com.example.logmonitor.auth.domain.ProjectMembershipRepository;
+import com.example.logmonitor.auth.domain.Role;
+import com.example.logmonitor.auth.domain.User;
+import com.example.logmonitor.auth.domain.UserRepository;
+import com.example.logmonitor.organization.domain.Organization;
+import com.example.logmonitor.organization.domain.OrganizationRepository;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 class OrganizationManagementServiceTest {
 
@@ -40,14 +39,14 @@ class OrganizationManagementServiceTest {
         authorizationService = mock(OrganizationAuthorizationService.class);
         auditService = mock(AuditService.class);
         passwordEncoder = mock(PasswordEncoder.class);
-        service = new OrganizationManagementService(
-            organizationRepository,
-            userRepository,
-            membershipRepository,
-            authorizationService,
-            auditService,
-            passwordEncoder
-        );
+        service =
+                new OrganizationManagementService(
+                        organizationRepository,
+                        userRepository,
+                        membershipRepository,
+                        authorizationService,
+                        auditService,
+                        passwordEncoder);
     }
 
     @Test
@@ -60,14 +59,26 @@ class OrganizationManagementServiceTest {
         when(passwordEncoder.encode("long-enough-password")).thenReturn("encoded");
         when(userRepository.save(any(User.class))).thenReturn(saved);
 
-        var result = service.createMember(
-            "org-1", "new-user", "new@example.com", "long-enough-password", Role.VIEWER, "admin-1");
+        var result =
+                service.createMember(
+                        "org-1",
+                        "new-user",
+                        "new@example.com",
+                        "long-enough-password",
+                        Role.VIEWER,
+                        "admin-1");
 
         assertEquals(Role.VIEWER, result.role());
         verify(passwordEncoder).encode("long-enough-password");
-        verify(auditService).logAction(
-            "admin-1", "org-1", null, "CREATE", "ORGANIZATION_MEMBERSHIP", "user-2",
-            "Organization membership created");
+        verify(auditService)
+                .logAction(
+                        "admin-1",
+                        "org-1",
+                        null,
+                        "CREATE",
+                        "ORGANIZATION_MEMBERSHIP",
+                        "user-2",
+                        "Organization membership created");
     }
 
     @Test
@@ -77,13 +88,16 @@ class OrganizationManagementServiceTest {
         admin.setOrganizationRole(Role.ORGANIZATION_ADMIN);
         when(organizationRepository.findById("org-1")).thenReturn(Optional.of(organization));
         when(userRepository.findById("admin-1")).thenReturn(Optional.of(admin));
-        when(userRepository.findByOrganizationIdOrderByCreatedAtAsc("org-1")).thenReturn(List.of(admin));
+        when(userRepository.findByOrganizationIdOrderByCreatedAtAsc("org-1"))
+                .thenReturn(List.of(admin));
         when(authorizationService.isOrganizationAdmin(admin)).thenReturn(true);
 
-        OrganizationManagementException exception = assertThrows(
-            OrganizationManagementException.class,
-            () -> service.updateMember("org-1", "admin-1", Role.VIEWER, true, "admin-1")
-        );
+        OrganizationManagementException exception =
+                assertThrows(
+                        OrganizationManagementException.class,
+                        () ->
+                                service.updateMember(
+                                        "org-1", "admin-1", Role.VIEWER, true, "admin-1"));
 
         assertEquals("FINAL_ORGANIZATION_ADMIN", exception.getCode());
         verify(userRepository, never()).save(any(User.class));

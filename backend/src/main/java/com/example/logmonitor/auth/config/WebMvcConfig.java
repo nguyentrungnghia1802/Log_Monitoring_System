@@ -16,6 +16,6 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(projectSecurityInterceptor)
-            .addPathPatterns("/api/v1/projects/{projectId}/**");
+                .addPathPatterns("/api/v1/projects/{projectId}/**");
     }
 }

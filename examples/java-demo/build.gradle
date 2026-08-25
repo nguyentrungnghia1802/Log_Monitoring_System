@@ -1,5 +1,6 @@
 plugins {
     id 'java'
+    id 'com.diffplug.spotless' version '8.10.0'
 }
 
 group = 'com.example.demo'
@@ -17,4 +18,19 @@ repositories {
 
 dependencies {
     implementation project(':sdk:log-monitoring-java-sdk')
+}
+
+dependencyLocking {
+    lockAllConfigurations()
+}
+
+spotless {
+    java {
+        target 'src/**/*.java'
+        googleJavaFormat('1.28.0').aosp()
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('spotlessCheck')
 }

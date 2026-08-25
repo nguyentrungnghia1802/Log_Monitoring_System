@@ -1,16 +1,15 @@
 package com.example.logmonitor.auth.config;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.example.logmonitor.ingestion.config.IngestionLimitsProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
-
-import java.nio.charset.StandardCharsets;
-import java.util.concurrent.atomic.AtomicBoolean;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PayloadLimitFilterTest {
 
@@ -38,11 +37,14 @@ class PayloadLimitFilterTest {
         MockHttpServletRequest request = chunkedRequest("12345678901");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        filter.doFilter(request, response, (wrappedRequest, ignoredResponse) -> {
-            while (wrappedRequest.getInputStream().read() != -1) {
-                // Drain the request to exercise the streaming guard.
-            }
-        });
+        filter.doFilter(
+                request,
+                response,
+                (wrappedRequest, ignoredResponse) -> {
+                    while (wrappedRequest.getInputStream().read() != -1) {
+                        // Drain the request to exercise the streaming guard.
+                    }
+                });
 
         assertEquals(413, response.getStatus());
     }
@@ -56,12 +58,15 @@ class PayloadLimitFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         AtomicBoolean called = new AtomicBoolean();
 
-        filter.doFilter(request, response, (wrappedRequest, ignoredResponse) -> {
-            while (wrappedRequest.getInputStream().read() != -1) {
-                // Drain the request to confirm exactly-max payloads are accepted.
-            }
-            called.set(true);
-        });
+        filter.doFilter(
+                request,
+                response,
+                (wrappedRequest, ignoredResponse) -> {
+                    while (wrappedRequest.getInputStream().read() != -1) {
+                        // Drain the request to confirm exactly-max payloads are accepted.
+                    }
+                    called.set(true);
+                });
 
         assertTrue(called.get());
         assertEquals(200, response.getStatus());
@@ -75,12 +80,13 @@ class PayloadLimitFilterTest {
     }
 
     private MockHttpServletRequest chunkedRequest(String body) {
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/ingest/logs") {
-            @Override
-            public long getContentLengthLong() {
-                return -1;
-            }
-        };
+        MockHttpServletRequest request =
+                new MockHttpServletRequest("POST", "/api/v1/ingest/logs") {
+                    @Override
+                    public long getContentLengthLong() {
+                        return -1;
+                    }
+                };
         request.setContent(body.getBytes(StandardCharsets.UTF_8));
         request.setContentType("application/json");
         return request;

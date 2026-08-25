@@ -4,16 +4,15 @@ import com.example.logmonitor.ingestion.domain.LogEvent;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 @Component
 public class IngestionQueue {
@@ -27,31 +26,36 @@ public class IngestionQueue {
     private final Counter shutdownRejectedMeter;
 
     public IngestionQueue(
-        @Value("${ingestion.queue.capacity:50000}") int capacity,
-        MeterRegistry registry
-    ) {
+            @Value("${ingestion.queue.capacity:50000}") int capacity, MeterRegistry registry) {
         this.queue = new ArrayBlockingQueue<>(capacity);
 
         Gauge.builder("ingestion.queue.depth", queue, Collection::size)
-            .description("Current depth of the log ingestion queue")
-            .register(registry);
+                .description("Current depth of the log ingestion queue")
+                .register(registry);
 
-        Gauge.builder("ingestion.queue.capacity", queue, currentQueue ->
-                currentQueue.size() + currentQueue.remainingCapacity())
-            .description("Configured capacity of the log ingestion queue")
-            .register(registry);
+        Gauge.builder(
+                        "ingestion.queue.capacity",
+                        queue,
+                        currentQueue -> currentQueue.size() + currentQueue.remainingCapacity())
+                .description("Configured capacity of the log ingestion queue")
+                .register(registry);
 
-        this.acceptedMeter = Counter.builder("ingestion.accepted")
-            .description("Total log events accepted into the queue")
-            .register(registry);
+        this.acceptedMeter =
+                Counter.builder("ingestion.accepted")
+                        .description("Total log events accepted into the queue")
+                        .register(registry);
 
-        this.rejectedMeter = Counter.builder("ingestion.rejected.backpressure")
-            .description("Total log events rejected because the ingestion queue is full")
-            .register(registry);
+        this.rejectedMeter =
+                Counter.builder("ingestion.rejected.backpressure")
+                        .description(
+                                "Total log events rejected because the ingestion queue is full")
+                        .register(registry);
 
-        this.shutdownRejectedMeter = Counter.builder("ingestion.rejected.shutdown")
-            .description("Total log events rejected because application shutdown has started")
-            .register(registry);
+        this.shutdownRejectedMeter =
+                Counter.builder("ingestion.rejected.shutdown")
+                        .description(
+                                "Total log events rejected because application shutdown has started")
+                        .register(registry);
     }
 
     public boolean hasCapacity(int count) {

@@ -5,5 +5,4 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 @EnableConfigurationProperties(AnalyticsProperties.class)
-public class AnalyticsConfig {
-}
+public class AnalyticsConfig {}

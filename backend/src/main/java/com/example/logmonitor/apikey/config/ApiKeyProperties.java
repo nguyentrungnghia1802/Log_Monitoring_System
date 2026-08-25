@@ -9,13 +9,26 @@ public class ApiKeyProperties {
     private int burstCapacity = 200;
     private long lastUsedUpdateIntervalSeconds = 60;
 
-    public int getRequestsPerSecond() { return requestsPerSecond; }
-    public void setRequestsPerSecond(int requestsPerSecond) { this.requestsPerSecond = requestsPerSecond; }
+    public int getRequestsPerSecond() {
+        return requestsPerSecond;
+    }
 
-    public int getBurstCapacity() { return burstCapacity; }
-    public void setBurstCapacity(int burstCapacity) { this.burstCapacity = burstCapacity; }
+    public void setRequestsPerSecond(int requestsPerSecond) {
+        this.requestsPerSecond = requestsPerSecond;
+    }
 
-    public long getLastUsedUpdateIntervalSeconds() { return lastUsedUpdateIntervalSeconds; }
+    public int getBurstCapacity() {
+        return burstCapacity;
+    }
+
+    public void setBurstCapacity(int burstCapacity) {
+        this.burstCapacity = burstCapacity;
+    }
+
+    public long getLastUsedUpdateIntervalSeconds() {
+        return lastUsedUpdateIntervalSeconds;
+    }
+
     public void setLastUsedUpdateIntervalSeconds(long lastUsedUpdateIntervalSeconds) {
         this.lastUsedUpdateIntervalSeconds = lastUsedUpdateIntervalSeconds;
     }

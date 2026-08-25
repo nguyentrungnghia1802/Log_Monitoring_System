@@ -1,7 +1,7 @@
 package com.example.logmonitor.livetail.config;
 
-import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
@@ -19,10 +19,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final LiveTailProperties properties;
 
     public WebSocketConfig(
-        StompAuthChannelInterceptor stompAuthChannelInterceptor,
-        LiveTailHandshakeInterceptor handshakeInterceptor,
-        LiveTailProperties properties
-    ) {
+            StompAuthChannelInterceptor stompAuthChannelInterceptor,
+            LiveTailHandshakeInterceptor handshakeInterceptor,
+            LiveTailProperties properties) {
         this.stompAuthChannelInterceptor = stompAuthChannelInterceptor;
         this.handshakeInterceptor = handshakeInterceptor;
         this.properties = properties;
@@ -38,36 +37,46 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws-logs")
-            .addInterceptors(handshakeInterceptor)
-            .setAllowedOriginPatterns(properties.getAllowedOriginPatterns().toArray(String[]::new))
-            .withSockJS();
+                .addInterceptors(handshakeInterceptor)
+                .setAllowedOriginPatterns(
+                        properties.getAllowedOriginPatterns().toArray(String[]::new))
+                .withSockJS();
         registry.addEndpoint("/ws-logs")
-            .addInterceptors(handshakeInterceptor)
-            .setAllowedOriginPatterns(properties.getAllowedOriginPatterns().toArray(String[]::new));
+                .addInterceptors(handshakeInterceptor)
+                .setAllowedOriginPatterns(
+                        properties.getAllowedOriginPatterns().toArray(String[]::new));
     }
 
     @Override
     public void configureClientInboundChannel(ChannelRegistration registration) {
         registration.interceptors(stompAuthChannelInterceptor);
-        registration.taskExecutor()
-            .corePoolSize(properties.getInboundCorePoolSize())
-            .maxPoolSize(Math.max(properties.getInboundCorePoolSize(), properties.getInboundMaxPoolSize()))
-            .queueCapacity(properties.getInboundQueueCapacity());
+        registration
+                .taskExecutor()
+                .corePoolSize(properties.getInboundCorePoolSize())
+                .maxPoolSize(
+                        Math.max(
+                                properties.getInboundCorePoolSize(),
+                                properties.getInboundMaxPoolSize()))
+                .queueCapacity(properties.getInboundQueueCapacity());
     }
 
     @Override
     public void configureClientOutboundChannel(ChannelRegistration registration) {
-        registration.taskExecutor()
-            .corePoolSize(properties.getOutboundCorePoolSize())
-            .maxPoolSize(Math.max(properties.getOutboundCorePoolSize(), properties.getOutboundMaxPoolSize()))
-            .queueCapacity(properties.getOutboundQueueCapacity());
+        registration
+                .taskExecutor()
+                .corePoolSize(properties.getOutboundCorePoolSize())
+                .maxPoolSize(
+                        Math.max(
+                                properties.getOutboundCorePoolSize(),
+                                properties.getOutboundMaxPoolSize()))
+                .queueCapacity(properties.getOutboundQueueCapacity());
     }
 
     @Override
     public void configureWebSocketTransport(WebSocketTransportRegistration registration) {
         registration
-            .setMessageSizeLimit(properties.getMessageSizeLimitBytes())
-            .setSendTimeLimit(properties.getSendTimeLimitMs())
-            .setSendBufferSizeLimit(properties.getSendBufferSizeLimitBytes());
+                .setMessageSizeLimit(properties.getMessageSizeLimitBytes())
+                .setSendTimeLimit(properties.getSendTimeLimitMs())
+                .setSendBufferSizeLimit(properties.getSendBufferSizeLimitBytes());
     }
 }

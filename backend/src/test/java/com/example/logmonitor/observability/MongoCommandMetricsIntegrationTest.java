@@ -1,5 +1,8 @@
 package com.example.logmonitor.observability;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,9 +16,6 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 @SpringBootTest
 @ActiveProfiles("test")
 @Testcontainers
@@ -26,18 +26,19 @@ class MongoCommandMetricsIntegrationTest {
 
     @DynamicPropertySource
     static void mongoProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.data.mongodb.uri", () -> {
-            String uri = MONGO.getReplicaSetUrl();
-            return uri + (uri.contains("?") ? "&" : "?")
-                + "serverSelectionTimeoutMS=500&connectTimeoutMS=500";
-        });
+        registry.add(
+                "spring.data.mongodb.uri",
+                () -> {
+                    String uri = MONGO.getReplicaSetUrl();
+                    return uri
+                            + (uri.contains("?") ? "&" : "?")
+                            + "serverSelectionTimeoutMS=500&connectTimeoutMS=500";
+                });
     }
 
-    @Autowired
-    private MongoTemplate mongoTemplate;
+    @Autowired private MongoTemplate mongoTemplate;
 
-    @Autowired
-    private MeterRegistry meterRegistry;
+    @Autowired private MeterRegistry meterRegistry;
 
     @Test
     void recordsLowCardinalityCommandDurationMetrics() {
@@ -46,13 +47,20 @@ class MongoCommandMetricsIntegrationTest {
         var timers = meterRegistry.find("mongodb.command.duration").timers();
         assertFalse(timers.isEmpty(), "Mongo command duration timer must be registered");
         assertTrue(
-            timers.stream().allMatch(timer -> timer.getId().getTags().stream()
-                .allMatch(tag -> !"database".equals(tag.getKey()) && !"collection".equals(tag.getKey()))),
-            "Mongo metrics must not include database or collection cardinality"
-        );
+                timers.stream()
+                        .allMatch(
+                                timer ->
+                                        timer.getId().getTags().stream()
+                                                .allMatch(
+                                                        tag ->
+                                                                !"database".equals(tag.getKey())
+                                                                        && !"collection"
+                                                                                .equals(
+                                                                                        tag
+                                                                                                .getKey()))),
+                "Mongo metrics must not include database or collection cardinality");
         assertTrue(
-            timers.stream().anyMatch(timer -> timer.count() > 0),
-            "At least one Mongo command must have been timed"
-        );
+                timers.stream().anyMatch(timer -> timer.count() > 0),
+                "At least one Mongo command must have been timed");
     }
 }

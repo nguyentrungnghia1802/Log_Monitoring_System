@@ -18,8 +18,8 @@ import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -27,10 +27,10 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * Small dependency-free Java 21 client for the batch ingestion endpoint.
  *
- * <p>{@link #log(String, String, String)} and {@link #error(String, String,
- * Throwable)} report local queue admission through their boolean return value.
- * The configured callback receives the later server outcome. Applications
- * must treat {@code 202} as server admission only, never as durable storage.</p>
+ * <p>{@link #log(String, String, String)} and {@link #error(String, String, Throwable)} report
+ * local queue admission through their boolean return value. The configured callback receives the
+ * later server outcome. Applications must treat {@code 202} as server admission only, never as
+ * durable storage.
  */
 public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperations {
 
@@ -53,21 +53,25 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
         this.config = config;
         this.config.validate();
         URI endpoint = URI.create(config.getEndpoint());
-        if (endpoint.getScheme() == null || (!"http".equalsIgnoreCase(endpoint.getScheme())
-            && !"https".equalsIgnoreCase(endpoint.getScheme()))) {
+        if (endpoint.getScheme() == null
+                || (!"http".equalsIgnoreCase(endpoint.getScheme())
+                        && !"https".equalsIgnoreCase(endpoint.getScheme()))) {
             throw new IllegalArgumentException("endpoint must use http or https");
         }
 
         this.queue = new ArrayBlockingQueue<>(config.getQueueCapacity());
-        this.httpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofMillis(config.getRequestTimeoutMs()))
-            .build();
-        this.executorService = Executors.newSingleThreadExecutor(r -> {
-            Thread thread = new Thread(r, "log-monitoring-sdk-worker");
-            thread.setDaemon(true);
-            workerThread.set(thread);
-            return thread;
-        });
+        this.httpClient =
+                HttpClient.newBuilder()
+                        .connectTimeout(Duration.ofMillis(config.getRequestTimeoutMs()))
+                        .build();
+        this.executorService =
+                Executors.newSingleThreadExecutor(
+                        r -> {
+                            Thread thread = new Thread(r, "log-monitoring-sdk-worker");
+                            thread.setDaemon(true);
+                            workerThread.set(thread);
+                            return thread;
+                        });
         this.executorService.submit(this::runWorker);
     }
 
@@ -77,31 +81,32 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
 
     /** Backward-compatible overload that supplies a trace ID and exception. */
     public boolean log(
-        String level,
-        String eventType,
-        String message,
-        String traceId,
-        LogEventPayload.ExceptionPayload exception,
-        Map<String, Object> context
-    ) {
+            String level,
+            String eventType,
+            String message,
+            String traceId,
+            LogEventPayload.ExceptionPayload exception,
+            Map<String, Object> context) {
         return log(level, eventType, message, traceId, null, exception, context);
     }
 
     /**
-     * Queues a structured event while preserving caller-provided correlation
-     * IDs. Missing IDs are generated locally so every event remains traceable.
+     * Queues a structured event while preserving caller-provided correlation IDs. Missing IDs are
+     * generated locally so every event remains traceable.
      */
     public boolean log(
-        String level,
-        String eventType,
-        String message,
-        String traceId,
-        String requestId,
-        LogEventPayload.ExceptionPayload exception,
-        Map<String, Object> context
-    ) {
-        return submit(buildPayload(level, eventType, message, traceId, requestId, exception, context, null))
-            .isQueuedLocally();
+            String level,
+            String eventType,
+            String message,
+            String traceId,
+            String requestId,
+            LogEventPayload.ExceptionPayload exception,
+            Map<String, Object> context) {
+        return submit(
+                        buildPayload(
+                                level, eventType, message, traceId, requestId, exception, context,
+                                null))
+                .isQueuedLocally();
     }
 
     public boolean error(String eventType, String message, Throwable throwable) {
@@ -109,24 +114,24 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
     }
 
     public boolean error(
-        String eventType,
-        String message,
-        Throwable throwable,
-        String traceId,
-        String requestId,
-        Map<String, Object> context,
-        Map<String, Object> tags
-    ) {
-        return submit(buildPayload(
-            "ERROR",
-            eventType,
-            message,
-            traceId,
-            requestId,
-            exceptionPayload(throwable),
-            context,
-            tags
-        )).isQueuedLocally();
+            String eventType,
+            String message,
+            Throwable throwable,
+            String traceId,
+            String requestId,
+            Map<String, Object> context,
+            Map<String, Object> tags) {
+        return submit(
+                        buildPayload(
+                                "ERROR",
+                                eventType,
+                                message,
+                                traceId,
+                                requestId,
+                                exceptionPayload(throwable),
+                                context,
+                                tags))
+                .isQueuedLocally();
     }
 
     /** Returns whether this client still accepts locally queued events. */
@@ -135,8 +140,8 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
     }
 
     /**
-     * Returns events that have not yet received a final callback outcome.
-     * This includes one batch currently being sent.
+     * Returns events that have not yet received a final callback outcome. This includes one batch
+     * currently being sent.
      */
     public int queuedEventCount() {
         return Math.max(0, pendingEvents.get());
@@ -148,8 +153,8 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
     }
 
     /**
-     * Submit a pre-built event. The return value only describes local queue
-     * admission; the callback reports the eventual server result.
+     * Submit a pre-built event. The return value only describes local queue admission; the callback
+     * reports the eventual server result.
      */
     public LogSubmissionResult submit(LogEventPayload payload) {
         if (payload == null) {
@@ -157,37 +162,37 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
         }
         LogEventPayload normalized = normalize(payload);
         if (!running.get()) {
-            return publishImmediate(new LogSubmissionResult(
-                normalized.eventId(),
-                LogSubmissionOutcome.DROPPED_BY_POLICY,
-                0,
-                null,
-                "CLIENT_CLOSED",
-                "The SDK client is closed"
-            ));
+            return publishImmediate(
+                    new LogSubmissionResult(
+                            normalized.eventId(),
+                            LogSubmissionOutcome.DROPPED_BY_POLICY,
+                            0,
+                            null,
+                            "CLIENT_CLOSED",
+                            "The SDK client is closed"));
         }
 
         QueuedEvent queuedEvent = new QueuedEvent(normalized);
         pendingEvents.incrementAndGet();
         if (!queue.offer(queuedEvent)) {
             pendingEvents.decrementAndGet();
-            return publishImmediate(new LogSubmissionResult(
-                normalized.eventId(),
-                LogSubmissionOutcome.REJECTED_LOCAL_QUEUE,
-                0,
-                null,
-                "LOCAL_QUEUE_FULL",
-                "The SDK bounded queue is full"
-            ));
+            return publishImmediate(
+                    new LogSubmissionResult(
+                            normalized.eventId(),
+                            LogSubmissionOutcome.REJECTED_LOCAL_QUEUE,
+                            0,
+                            null,
+                            "LOCAL_QUEUE_FULL",
+                            "The SDK bounded queue is full"));
         }
-        return publishImmediate(new LogSubmissionResult(
-            normalized.eventId(),
-            LogSubmissionOutcome.QUEUED_LOCALLY,
-            0,
-            null,
-            null,
-            "Queued locally; server admission is pending"
-        ));
+        return publishImmediate(
+                new LogSubmissionResult(
+                        normalized.eventId(),
+                        LogSubmissionOutcome.QUEUED_LOCALLY,
+                        0,
+                        null,
+                        null,
+                        "Queued locally; server admission is pending"));
     }
 
     /** Flushes queued events using the configured bounded timeout. */
@@ -196,8 +201,8 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
     }
 
     /**
-     * Requests immediate batch formation and waits for the queue and active
-     * batch to settle. A timeout returns false; the client remains usable.
+     * Requests immediate batch formation and waits for the queue and active batch to settle. A
+     * timeout returns false; the client remains usable.
      */
     public boolean flush(long timeout, TimeUnit unit) {
         if (timeout <= 0 || unit == null) {
@@ -216,7 +221,8 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
                     return false;
                 }
                 try {
-                    TimeUnit.NANOSECONDS.timedWait(flushMonitor, Math.min(remaining, TimeUnit.MILLISECONDS.toNanos(50)));
+                    TimeUnit.NANOSECONDS.timedWait(
+                            flushMonitor, Math.min(remaining, TimeUnit.MILLISECONDS.toNanos(50)));
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     return false;
@@ -245,7 +251,8 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
         }
 
         flushRequested.set(true);
-        closeDeadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(config.getFlushTimeoutMs());
+        closeDeadlineNanos =
+                System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(config.getFlushTimeoutMs());
         Thread worker = workerThread.get();
         if (worker != null && !activeWork.get()) {
             worker.interrupt();
@@ -255,7 +262,8 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
             long waitMs = config.getFlushTimeoutMs() + config.getRequestTimeoutMs();
             if (!executorService.awaitTermination(waitMs, TimeUnit.MILLISECONDS)) {
                 executorService.shutdownNow();
-                if (!executorService.awaitTermination(config.getRequestTimeoutMs(), TimeUnit.MILLISECONDS)) {
+                if (!executorService.awaitTermination(
+                        config.getRequestTimeoutMs(), TimeUnit.MILLISECONDS)) {
                     dropRemaining("CLIENT_CLOSE_TIMEOUT", "The bounded close flush timed out");
                 }
             }
@@ -287,23 +295,25 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
                     continue;
                 }
 
-                // An interrupt may only have been the flush wake-up signal
-                // delivered just after poll returned. Do not carry that
-                // signal into HttpClient.send(), where it would abort a real
-                // request and masquerade as a transport failure.
-                Thread.interrupted();
                 activeWork.set(true);
+                // An interrupt may only have been the flush wake-up signal
+                // delivered just after poll returned. Mark the worker active
+                // before consuming it so flush() cannot race between clearing
+                // the signal and setting activeWork, then carry that signal
+                // into HttpClient.send() where it would abort a real request
+                // and masquerade as a transport failure.
+                Thread.interrupted();
                 List<QueuedEvent> batch = collectBatch(first);
                 BatchResult result = sendBatchWithRetry(batch);
                 for (QueuedEvent event : batch) {
-                    publish(new LogSubmissionResult(
-                        event.payload().eventId(),
-                        result.outcome(),
-                        result.httpStatus(),
-                        result.serverRequestId(),
-                        result.errorCode(),
-                        result.message()
-                    ));
+                    publish(
+                            new LogSubmissionResult(
+                                    event.payload().eventId(),
+                                    result.outcome(),
+                                    result.httpStatus(),
+                                    result.serverRequestId(),
+                                    result.errorCode(),
+                                    result.message()));
                     pendingEvents.decrementAndGet();
                 }
                 activeWork.set(false);
@@ -332,7 +342,10 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
                 break;
             }
             try {
-                QueuedEvent next = queue.poll(Math.min(remaining, TimeUnit.MILLISECONDS.toNanos(50)), TimeUnit.NANOSECONDS);
+                QueuedEvent next =
+                        queue.poll(
+                                Math.min(remaining, TimeUnit.MILLISECONDS.toNanos(50)),
+                                TimeUnit.NANOSECONDS);
                 if (next != null) {
                     batch.add(next);
                 }
@@ -347,59 +360,75 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
     private BatchResult sendBatchWithRetry(List<QueuedEvent> batch) {
         String jsonBody = toJsonBatch(batch);
         String url = config.getEndpoint().replaceAll("/+$", "") + "/api/v1/ingest/logs/batch";
-        HttpRequest.Builder requestBuilder = HttpRequest.newBuilder()
-            .uri(URI.create(url))
-            .timeout(Duration.ofMillis(config.getRequestTimeoutMs()))
-            .header("Content-Type", "application/json");
+        HttpRequest.Builder requestBuilder =
+                HttpRequest.newBuilder()
+                        .uri(URI.create(url))
+                        .timeout(Duration.ofMillis(config.getRequestTimeoutMs()))
+                        .header("Content-Type", "application/json");
         if (config.getApiKey() != null && !config.getApiKey().isBlank()) {
             requestBuilder.header("X-API-Key", config.getApiKey());
         }
-        HttpRequest request = requestBuilder.POST(HttpRequest.BodyPublishers.ofString(jsonBody)).build();
+        HttpRequest request =
+                requestBuilder.POST(HttpRequest.BodyPublishers.ofString(jsonBody)).build();
 
         long backoff = config.getBackoffMs();
         for (int attempt = 1; attempt <= config.getMaxRetries(); attempt++) {
             if (closeDeadlineExpired()) {
-                return BatchResult.dropped("CLIENT_CLOSE_TIMEOUT", "The bounded close flush timed out");
+                return BatchResult.dropped(
+                        "CLIENT_CLOSE_TIMEOUT", "The bounded close flush timed out");
             }
             try {
-                HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+                HttpResponse<String> response =
+                        httpClient.send(request, HttpResponse.BodyHandlers.ofString());
                 int status = response.statusCode();
                 String body = response.body() == null ? "" : response.body();
                 if (status >= 200 && status < 300) {
                     return BatchResult.accepted(status, jsonField(body, "requestId"));
                 }
                 if (!isRetryableStatus(status)) {
-                    return BatchResult.rejected(status, jsonField(body, "code"), jsonField(body, "message"));
+                    return BatchResult.rejected(
+                            status, jsonField(body, "code"), jsonField(body, "message"));
                 }
                 if (attempt == config.getMaxRetries()) {
-                    return BatchResult.retryExhausted(status, jsonField(body, "code"), jsonField(body, "message"));
+                    return BatchResult.retryExhausted(
+                            status, jsonField(body, "code"), jsonField(body, "message"));
                 }
                 long retryAfterMs = retryAfterMs(response);
                 long delayMs = Math.max(retryDelayMs(backoff), retryAfterMs);
                 if (!sleepBeforeRetry(delayMs)) {
                     return closeDeadlineExpired()
-                        ? BatchResult.dropped("CLIENT_CLOSE_TIMEOUT", "The bounded close flush timed out")
-                        : BatchResult.retryExhausted(status, jsonField(body, "code"), jsonField(body, "message"));
+                            ? BatchResult.dropped(
+                                    "CLIENT_CLOSE_TIMEOUT", "The bounded close flush timed out")
+                            : BatchResult.retryExhausted(
+                                    status, jsonField(body, "code"), jsonField(body, "message"));
                 }
                 backoff = Math.min(config.getMaxBackoffMs(), safeDouble(backoff));
             } catch (java.io.IOException exception) {
                 if (attempt == config.getMaxRetries()) {
-                    return BatchResult.retryExhausted(0, "TRANSPORT_FAILURE", "Ingestion request failed after retries");
+                    return BatchResult.retryExhausted(
+                            0, "TRANSPORT_FAILURE", "Ingestion request failed after retries");
                 }
                 if (!sleepBeforeRetry(retryDelayMs(backoff))) {
                     return closeDeadlineExpired()
-                        ? BatchResult.dropped("CLIENT_CLOSE_TIMEOUT", "The bounded close flush timed out")
-                        : BatchResult.retryExhausted(0, "TRANSPORT_FAILURE", "Ingestion request failed after retries");
+                            ? BatchResult.dropped(
+                                    "CLIENT_CLOSE_TIMEOUT", "The bounded close flush timed out")
+                            : BatchResult.retryExhausted(
+                                    0,
+                                    "TRANSPORT_FAILURE",
+                                    "Ingestion request failed after retries");
                 }
                 backoff = Math.min(config.getMaxBackoffMs(), safeDouble(backoff));
             } catch (InterruptedException exception) {
                 Thread.interrupted();
                 return closeDeadlineExpired()
-                    ? BatchResult.dropped("CLIENT_CLOSE_TIMEOUT", "The bounded close flush timed out")
-                    : BatchResult.retryExhausted(0, "TRANSPORT_INTERRUPTED", "Ingestion request was interrupted");
+                        ? BatchResult.dropped(
+                                "CLIENT_CLOSE_TIMEOUT", "The bounded close flush timed out")
+                        : BatchResult.retryExhausted(
+                                0, "TRANSPORT_INTERRUPTED", "Ingestion request was interrupted");
             }
         }
-        return BatchResult.retryExhausted(0, "RETRY_EXHAUSTED", "Ingestion request failed after retries");
+        return BatchResult.retryExhausted(
+                0, "RETRY_EXHAUSTED", "Ingestion request failed after retries");
     }
 
     private boolean sleepBeforeRetry(long delayMs) {
@@ -419,9 +448,10 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
     }
 
     private long retryDelayMs(long backoff) {
-        long jitter = config.getJitterMs() == 0
-            ? 0
-            : ThreadLocalRandom.current().nextLong(config.getJitterMs() + 1);
+        long jitter =
+                config.getJitterMs() == 0
+                        ? 0
+                        : ThreadLocalRandom.current().nextLong(config.getJitterMs() + 1);
         return Math.min(config.getMaxBackoffMs(), safeAdd(backoff, jitter));
     }
 
@@ -435,8 +465,11 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
             return Math.min(config.getMaxRetryAfterMs(), Math.max(0, safeMultiply(seconds, 1_000)));
         } catch (NumberFormatException ignored) {
             try {
-                long millis = ZonedDateTime.parse(retryAfter, DateTimeFormatter.RFC_1123_DATE_TIME)
-                    .toInstant().toEpochMilli() - System.currentTimeMillis();
+                long millis =
+                        ZonedDateTime.parse(retryAfter, DateTimeFormatter.RFC_1123_DATE_TIME)
+                                        .toInstant()
+                                        .toEpochMilli()
+                                - System.currentTimeMillis();
                 return Math.min(config.getMaxRetryAfterMs(), Math.max(0, millis));
             } catch (DateTimeParseException ignoredDate) {
                 return 0;
@@ -449,29 +482,28 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
     }
 
     private LogEventPayload buildPayload(
-        String level,
-        String eventType,
-        String message,
-        String traceId,
-        String requestId,
-        LogEventPayload.ExceptionPayload exception,
-        Map<String, Object> context,
-        Map<String, Object> tags
-    ) {
-        return normalize(new LogEventPayload(
-            UUID.randomUUID().toString(),
-            java.time.Instant.now(),
-            nonBlankOrDefault(level, "INFO"),
-            config.getService(),
-            config.getEnvironment(),
-            nonBlankOrDefault(eventType, "GENERAL"),
-            message,
-            nonBlankOrDefault(traceId, UUID.randomUUID().toString()),
-            nonBlankOrDefault(requestId, UUID.randomUUID().toString()),
-            exception,
-            context,
-            tags
-        ));
+            String level,
+            String eventType,
+            String message,
+            String traceId,
+            String requestId,
+            LogEventPayload.ExceptionPayload exception,
+            Map<String, Object> context,
+            Map<String, Object> tags) {
+        return normalize(
+                new LogEventPayload(
+                        UUID.randomUUID().toString(),
+                        java.time.Instant.now(),
+                        nonBlankOrDefault(level, "INFO"),
+                        config.getService(),
+                        config.getEnvironment(),
+                        nonBlankOrDefault(eventType, "GENERAL"),
+                        message,
+                        nonBlankOrDefault(traceId, UUID.randomUUID().toString()),
+                        nonBlankOrDefault(requestId, UUID.randomUUID().toString()),
+                        exception,
+                        context,
+                        tags));
     }
 
     private LogEventPayload normalize(LogEventPayload payload) {
@@ -481,19 +513,32 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
             boundedTags.putAll(payload.tags());
         }
         return new LogEventPayload(
-            boundText(nonBlankOrDefault(payload.eventId(), UUID.randomUUID().toString()), config.getMaxContextValueLength()),
-            payload.timestamp() == null ? java.time.Instant.now() : payload.timestamp(),
-            boundText(nonBlankOrDefault(payload.level(), "INFO"), config.getMaxContextValueLength()),
-            boundText(nonBlankOrDefault(payload.service(), config.getService()), config.getMaxContextValueLength()),
-            boundText(nonBlankOrDefault(payload.environment(), config.getEnvironment()), config.getMaxContextValueLength()),
-            boundText(nonBlankOrDefault(payload.eventType(), "GENERAL"), config.getMaxContextValueLength()),
-            boundText(payload.message(), config.getMaxMessageLength()),
-            boundText(nonBlankOrDefault(payload.traceId(), UUID.randomUUID().toString()), config.getMaxContextValueLength()),
-            boundText(nonBlankOrDefault(payload.requestId(), UUID.randomUUID().toString()), config.getMaxContextValueLength()),
-            normalizeException(payload.exception()),
-            boundMap(payload.context(), config.getMaxContextEntries()),
-            boundMap(boundedTags, config.getMaxTagEntries())
-        );
+                boundText(
+                        nonBlankOrDefault(payload.eventId(), UUID.randomUUID().toString()),
+                        config.getMaxContextValueLength()),
+                payload.timestamp() == null ? java.time.Instant.now() : payload.timestamp(),
+                boundText(
+                        nonBlankOrDefault(payload.level(), "INFO"),
+                        config.getMaxContextValueLength()),
+                boundText(
+                        nonBlankOrDefault(payload.service(), config.getService()),
+                        config.getMaxContextValueLength()),
+                boundText(
+                        nonBlankOrDefault(payload.environment(), config.getEnvironment()),
+                        config.getMaxContextValueLength()),
+                boundText(
+                        nonBlankOrDefault(payload.eventType(), "GENERAL"),
+                        config.getMaxContextValueLength()),
+                boundText(payload.message(), config.getMaxMessageLength()),
+                boundText(
+                        nonBlankOrDefault(payload.traceId(), UUID.randomUUID().toString()),
+                        config.getMaxContextValueLength()),
+                boundText(
+                        nonBlankOrDefault(payload.requestId(), UUID.randomUUID().toString()),
+                        config.getMaxContextValueLength()),
+                normalizeException(payload.exception()),
+                boundMap(payload.context(), config.getMaxContextEntries()),
+                boundMap(boundedTags, config.getMaxTagEntries()));
     }
 
     private LogEventPayload.ExceptionPayload exceptionPayload(Throwable throwable) {
@@ -502,22 +547,20 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
         }
         StringWriter writer = new StringWriter();
         throwable.printStackTrace(new PrintWriter(writer));
-        return normalizeException(new LogEventPayload.ExceptionPayload(
-            throwable.getClass().getName(),
-            throwable.getMessage(),
-            writer.toString()
-        ));
+        return normalizeException(
+                new LogEventPayload.ExceptionPayload(
+                        throwable.getClass().getName(), throwable.getMessage(), writer.toString()));
     }
 
-    private LogEventPayload.ExceptionPayload normalizeException(LogEventPayload.ExceptionPayload exception) {
+    private LogEventPayload.ExceptionPayload normalizeException(
+            LogEventPayload.ExceptionPayload exception) {
         if (exception == null) {
             return null;
         }
         return new LogEventPayload.ExceptionPayload(
-            boundText(exception.type(), config.getMaxContextValueLength()),
-            boundText(exception.message(), config.getMaxExceptionMessageLength()),
-            boundText(exception.stackTrace(), config.getMaxStackTraceLength())
-        );
+                boundText(exception.type(), config.getMaxContextValueLength()),
+                boundText(exception.message(), config.getMaxExceptionMessageLength()),
+                boundText(exception.stackTrace(), config.getMaxStackTraceLength()));
     }
 
     private Map<String, Object> boundMap(Map<?, ?> source, int maxEntries) {
@@ -554,7 +597,9 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
                 if (count++ >= config.getMaxContextEntries()) {
                     break;
                 }
-                nested.put(boundText(String.valueOf(entry.getKey()), config.getMaxContextKeyLength()), boundValue(entry.getValue(), depth + 1));
+                nested.put(
+                        boundText(String.valueOf(entry.getKey()), config.getMaxContextKeyLength()),
+                        boundValue(entry.getValue(), depth + 1));
             }
             return nested;
         }
@@ -584,25 +629,49 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
 
     private void appendEventJson(StringBuilder json, LogEventPayload payload) {
         json.append('{')
-            .append("\"eventId\":").append(jsonString(payload.eventId())).append(',')
-            .append("\"timestamp\":").append(jsonString(payload.timestamp().toString())).append(',')
-            .append("\"level\":").append(jsonString(payload.level())).append(',')
-            .append("\"service\":").append(jsonString(payload.service())).append(',')
-            .append("\"environment\":").append(jsonString(payload.environment())).append(',')
-            .append("\"eventType\":").append(jsonString(payload.eventType())).append(',')
-            .append("\"message\":").append(jsonString(payload.message())).append(',')
-            .append("\"traceId\":").append(jsonString(payload.traceId())).append(',')
-            .append("\"requestId\":").append(jsonString(payload.requestId())).append(',')
-            .append("\"context\":");
+                .append("\"eventId\":")
+                .append(jsonString(payload.eventId()))
+                .append(',')
+                .append("\"timestamp\":")
+                .append(jsonString(payload.timestamp().toString()))
+                .append(',')
+                .append("\"level\":")
+                .append(jsonString(payload.level()))
+                .append(',')
+                .append("\"service\":")
+                .append(jsonString(payload.service()))
+                .append(',')
+                .append("\"environment\":")
+                .append(jsonString(payload.environment()))
+                .append(',')
+                .append("\"eventType\":")
+                .append(jsonString(payload.eventType()))
+                .append(',')
+                .append("\"message\":")
+                .append(jsonString(payload.message()))
+                .append(',')
+                .append("\"traceId\":")
+                .append(jsonString(payload.traceId()))
+                .append(',')
+                .append("\"requestId\":")
+                .append(jsonString(payload.requestId()))
+                .append(',')
+                .append("\"context\":");
         appendJsonValue(json, payload.context());
         json.append(',').append("\"tags\":");
         appendJsonValue(json, payload.tags());
         if (payload.exception() != null) {
-            json.append(',').append("\"exception\":{")
-                .append("\"type\":").append(jsonString(payload.exception().type())).append(',')
-                .append("\"message\":").append(jsonString(payload.exception().message())).append(',')
-                .append("\"stackTrace\":").append(jsonString(payload.exception().stackTrace()))
-                .append('}');
+            json.append(',')
+                    .append("\"exception\":{")
+                    .append("\"type\":")
+                    .append(jsonString(payload.exception().type()))
+                    .append(',')
+                    .append("\"message\":")
+                    .append(jsonString(payload.exception().message()))
+                    .append(',')
+                    .append("\"stackTrace\":")
+                    .append(jsonString(payload.exception().stackTrace()))
+                    .append('}');
         }
         json.append('}');
     }
@@ -722,14 +791,14 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
     private void dropRemaining(String errorCode, String message) {
         QueuedEvent event;
         while ((event = queue.poll()) != null) {
-            publish(new LogSubmissionResult(
-                event.payload().eventId(),
-                LogSubmissionOutcome.DROPPED_BY_POLICY,
-                0,
-                null,
-                errorCode,
-                message
-            ));
+            publish(
+                    new LogSubmissionResult(
+                            event.payload().eventId(),
+                            LogSubmissionOutcome.DROPPED_BY_POLICY,
+                            0,
+                            null,
+                            errorCode,
+                            message));
             pendingEvents.decrementAndGet();
         }
         notifyFlushWaiters();
@@ -744,7 +813,8 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
     private long waitForFirstEventNanos() {
         if (!running.get()) {
             long remaining = closeDeadlineNanos - System.nanoTime();
-            return Math.max(1, Math.min(TimeUnit.MILLISECONDS.toNanos(config.getMaxWaitMs()), remaining));
+            return Math.max(
+                    1, Math.min(TimeUnit.MILLISECONDS.toNanos(config.getMaxWaitMs()), remaining));
         }
         return TimeUnit.MILLISECONDS.toNanos(config.getMaxWaitMs());
     }
@@ -791,43 +861,39 @@ public class LogMonitoringClient implements AutoCloseable, LogMonitoringOperatio
         return left * right;
     }
 
-    private record QueuedEvent(LogEventPayload payload) { }
+    private record QueuedEvent(LogEventPayload payload) {}
 
     private record BatchResult(
-        LogSubmissionOutcome outcome,
-        int httpStatus,
-        String serverRequestId,
-        String errorCode,
-        String message
-    ) {
+            LogSubmissionOutcome outcome,
+            int httpStatus,
+            String serverRequestId,
+            String errorCode,
+            String message) {
         static BatchResult accepted(int status, String requestId) {
             return new BatchResult(
-                LogSubmissionOutcome.ACCEPTED_BY_SERVER_ADMISSION,
-                status,
-                requestId,
-                null,
-                "Server admitted the batch to its bounded in-memory queue; persistence is asynchronous"
-            );
+                    LogSubmissionOutcome.ACCEPTED_BY_SERVER_ADMISSION,
+                    status,
+                    requestId,
+                    null,
+                    "Server admitted the batch to its bounded in-memory queue; persistence is asynchronous");
         }
 
         static BatchResult rejected(int status, String code, String message) {
             return new BatchResult(
-                LogSubmissionOutcome.REJECTED_SERVER,
-                status,
-                null,
-                code == null ? "SERVER_REJECTED" : code,
-                message == null ? "The server rejected the batch" : message
-            );
+                    LogSubmissionOutcome.REJECTED_SERVER,
+                    status,
+                    null,
+                    code == null ? "SERVER_REJECTED" : code,
+                    message == null ? "The server rejected the batch" : message);
         }
 
         static BatchResult retryExhausted(int status, String code, String message) {
             return new BatchResult(
-                LogSubmissionOutcome.RETRY_EXHAUSTED,
-                status,
-                null,
-                code == null ? "RETRY_EXHAUSTED" : code,
-                message == null ? "The batch failed after bounded retries" : message
-            );
+                    LogSubmissionOutcome.RETRY_EXHAUSTED,
+                    status,
+                    null,
+                    code == null ? "RETRY_EXHAUSTED" : code,
+                    message == null ? "The batch failed after bounded retries" : message);
         }
 
         static BatchResult dropped(String code, String message) {

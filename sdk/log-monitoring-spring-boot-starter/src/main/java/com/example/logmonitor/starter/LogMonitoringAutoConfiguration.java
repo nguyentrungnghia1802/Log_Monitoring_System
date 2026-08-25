@@ -3,12 +3,12 @@ package com.example.logmonitor.starter;
 import com.example.logmonitor.sdk.LogMonitoringClient;
 import com.example.logmonitor.sdk.LogMonitoringOperations;
 import io.micrometer.core.instrument.MeterRegistry;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 
 @AutoConfiguration
@@ -19,9 +19,8 @@ public class LogMonitoringAutoConfiguration {
     @ConditionalOnProperty(prefix = "log-monitoring.client", name = "enabled", havingValue = "true")
     @ConditionalOnMissingBean({LogMonitoringClient.class, LogMonitoringOperations.class})
     public LogMonitoringClient logMonitoringClient(
-        LogMonitoringProperties props,
-        ObjectProvider<LogMonitoringMetricsListener> metricsListenerProvider
-    ) {
+            LogMonitoringProperties props,
+            ObjectProvider<LogMonitoringMetricsListener> metricsListenerProvider) {
         LogMonitoringMetricsListener metricsListener = metricsListenerProvider.getIfAvailable();
         var config = props.toClientConfig();
         if (metricsListener != null) {
@@ -36,11 +35,10 @@ public class LogMonitoringAutoConfiguration {
 
     @Bean
     @ConditionalOnProperty(
-        prefix = "log-monitoring.client",
-        name = "enabled",
-        havingValue = "false",
-        matchIfMissing = true
-    )
+            prefix = "log-monitoring.client",
+            name = "enabled",
+            havingValue = "false",
+            matchIfMissing = true)
     @ConditionalOnMissingBean(LogMonitoringOperations.class)
     public NoopLogMonitoringOperations noOpLogMonitoringOperations() {
         return new NoopLogMonitoringOperations();
@@ -49,9 +47,7 @@ public class LogMonitoringAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(LogMonitoringHealthIndicator.class)
     public LogMonitoringHealthIndicator logMonitoringHealthIndicator(
-        LogMonitoringProperties props,
-        ObjectProvider<LogMonitoringClient> clientProvider
-    ) {
+            LogMonitoringProperties props, ObjectProvider<LogMonitoringClient> clientProvider) {
         return new LogMonitoringHealthIndicator(props, clientProvider);
     }
 

@@ -5,5 +5,4 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 @EnableConfigurationProperties({AuthProperties.class, LocalAdminBootstrapProperties.class})
-public class AuthConfig {
-}
+public class AuthConfig {}
