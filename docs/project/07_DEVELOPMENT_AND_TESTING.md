@@ -523,11 +523,14 @@ npm run build
 npm audit --audit-level=high
 ```
 
-The same gates run in `.github/workflows/quality-gates.yml`. The workflow also
-builds both production images and fails Docker Scout on fixable critical/high
-CVEs. Dependabot is configured for Gradle, npm, and GitHub Actions updates.
-Gitleaks and GitHub Dependency Review provide the repository-history and
-pull-request checks.
+The same gates run on every pushed branch in
+`.github/workflows/quality-gates.yml`; the direct delivery workflow then
+merges the validated feature branch into `main` with `--no-ff`. The workflow
+also builds both production images and fails Trivy on fixable critical/high
+CVEs. Dependabot automation is disabled; dependency updates are
+reviewed and delivered through the same direct branch workflow. Gitleaks
+provides the repository-history scan, while the local npm
+and OSV checks cover the dependency manifests that those tools support.
 
 The repository keeps a narrow `.gitleaks.toml` allowlist for the literal
 local-development password placeholder in `.env.example`; it does not allow
@@ -544,7 +547,7 @@ silently treated as passed:
 - Java formatter adoption (Spotless or equivalent) beyond the current stable
   Checkstyle baseline;
 - Gradle dependency vulnerability scanning for the multi-project Java build;
-- license review and remote workflow runs on the hosting provider;
+- license review;
 - test coverage thresholds only for meaningful critical modules.
 
 Coverage percentage must not replace behavioral test quality.

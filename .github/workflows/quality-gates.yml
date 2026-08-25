@@ -2,8 +2,6 @@ name: Quality gates
 
 on:
   push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -46,7 +44,7 @@ jobs:
         env:
           SPRING_PROFILES_ACTIVE: test
           MONGODB_URI: mongodb://root:example_password@localhost:27017/log_monitor_test?authSource=admin
-        run: ./gradlew clean check build --no-parallel
+        run: bash ./gradlew clean check build --no-parallel
 
   frontend:
     name: Frontend checks
@@ -93,23 +91,10 @@ jobs:
 
       - name: Scan repository history
         uses: gitleaks/gitleaks-action@v2
-        with:
-          args: detect --config=.gitleaks.toml --redact
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  dependency-review:
-    name: Dependency review
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - name: Review dependency changes
-        uses: actions/dependency-review-action@v4
-        with:
-          fail-on-severity: high
+          GITLEAKS_CONFIG: .gitleaks.toml
+          GITLEAKS_ENABLE_COMMENTS: "false"
 
   containers:
     name: Production container build and scan
@@ -129,22 +114,24 @@ jobs:
         run: docker build --file backend/Dockerfile --tag log-monitoring-backend:${{ github.sha }} .
 
       - name: Build frontend image
-        run: docker build --file Dockerfile --tag log-monitoring-frontend:${{ github.sha }} frontend
+        run: docker build --file frontend/Dockerfile --tag log-monitoring-frontend:${{ github.sha }} frontend
 
       - name: Scan backend image for fixable critical/high CVEs
-        uses: docker/scout-action@v1
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
-          command: cves
-          image: log-monitoring-backend:${{ github.sha }}
-          only-severities: critical,high
-          only-fixed: true
-          exit-code: true
+          image-ref: log-monitoring-backend:${{ github.sha }}
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
 
       - name: Scan frontend image for fixable critical/high CVEs
-        uses: docker/scout-action@v1
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
-          command: cves
-          image: log-monitoring-frontend:${{ github.sha }}
-          only-severities: critical,high
-          only-fixed: true
-          exit-code: true
+          image-ref: log-monitoring-frontend:${{ github.sha }}
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH

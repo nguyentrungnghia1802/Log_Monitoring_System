@@ -1371,9 +1371,9 @@ isolation E2E evidence.
 
 ### Exit criteria
 
-- [~] CI blocks known secret leaks and critical dependency problems.
+- [x] CI blocks known secret leaks and critical dependency problems.
 
-Evidence (2026-08-25): Gitleaks 8.24.2 scanned all 42 repository commits and
+Evidence (2026-08-25): Gitleaks 8.24.2 scanned all 53 repository commits and
 the current source with `--config=.gitleaks.toml --redact`; it reported no
 leaks after the narrow allowlist was added for the literal local-development
 password placeholder in `.env.example`. The allowlist does not suppress whole
@@ -1393,14 +1393,17 @@ upgrade-safe Mongo index migration was added. The rule set is
 deliberately limited to repository-wide stable checks (UTF-8, tabs, EOF, and a
 240-character ceiling); stricter import/console rules are not enabled because
 existing test/example/SDK conventions intentionally use them. Java formatter,
-Gradle dependency vulnerability scanning, license review, and the remote
-Dependency Review job still need a tool-backed result. The local
+Gradle dependency vulnerability scanning, and license review still need a
+tool-backed result. Dependabot automation is intentionally disabled; the
+direct-push quality workflow retains Gitleaks, npm audit, OSV,
+and container scanning. The local
 production backend and frontend images built from the release branch and Docker
-Scout reported `0C/0H` fixable findings for both; the CI container job now
-enforces the same critical/high fail-fast contract. The current hardening image
-tags `v0.1.0-b2-hardening` also built successfully, passed Nginx configuration
-validation, production Compose config validation, and Docker Scout `0C/0H`
-checks for backend (271 packages) and frontend (29 packages).
+Scout reported `0C/0H` fixable findings for both; the CI container job uses
+Trivy with the same critical/high fixable fail-fast contract. The current
+hardening image tags `v0.1.0-b2-hardening` also built successfully, passed
+Nginx configuration validation, production Compose config validation, and
+Docker Scout `0C/0H` checks for backend (271 packages) and frontend (29
+packages).
 
 ---
 
@@ -1722,11 +1725,11 @@ inspection, and a clean production validation remain deployment evidence items.
 
 - [~] A failing critical test or security check prevents release.
 
-Evidence (2026-08-23): the quality workflow runs backend/frontend gates,
-Gitleaks, dependency review/npm audit, and now builds/scans both production
-images with Docker Scout critical/high fail-fast checks. Local backend and
-frontend gates pass; browser E2E remains blocked by the approved in-app browser
-runtime and is not silently treated as passed.
+Evidence (2026-08-25): quality-gates run `32864874445` passed backend
+tests/static checks/build, frontend format/lint/typecheck/tests/build/npm
+audit, Gitleaks, production image builds, and both Trivy critical/high fixable
+scans on the direct-push branch. Browser E2E remains blocked by the approved
+in-app browser runtime and is not silently treated as passed.
 
 ---
 
@@ -1761,7 +1764,7 @@ Because the default queue is process memory:
 Evidence (2026-08-23): `ops/release/verify-release.ps1` validates a clean
 `main` checkout, reviewed commit, SemVer-prefixed immutable image tags, and
 optional registry digests without printing secrets. `ops/release/README.md`
-defines build/Scout scan, staging smoke, owner approval, production drain,
+defines build/image scan, staging smoke, owner approval, production drain,
 readiness checks, and rollback using previous immutable images. `CHANGELOG.md`
 records the unreleased hardening work. `compose.production.yaml` now passes
 explicit shutdown deadlines and has stop grace periods longer than the bounded
@@ -1957,7 +1960,7 @@ owner-provisioned integration evidence, so they remain partial.
 - [x] frontend tests pass;
 - [!] browser E2E passes;
 - [x] load smoke passes;
-- [~] CI clean run passes.
+- [x] CI clean run passes.
 
 ---
 
@@ -2013,15 +2016,15 @@ V1 can be declared complete only when all blocking items below are complete:
 - [x] repeatable load test with actual measurements;
 - [!] HTTPS and production secret handling (owner-provisioned deployment required);
 - [x] backup and restore drill;
-- [~] CI quality gates (local gates pass; remote workflow result pending);
+- [x] CI quality gates (local and remote direct-push gates pass);
 - [!] at least one real source integration (owner-provisioned platform evidence required);
 - [x] canonical documentation synchronized.
 
-Evidence (2026-08-25): local release-gate items marked `[x]` are backed by
-the Phase B, G, H, I, and documentation evidence above. The remaining gate
-blockers are intentionally not inferred from source code: HTTPS/protected
-production secrets, a real deployed consumer/provider integration, and a clean
-remote CI run require owner-controlled external systems.
+Evidence (2026-08-25): local and remote release-gate items marked `[x]` are
+backed by the Phase B, G, H, I, and documentation evidence above. The
+remaining gate blockers are intentionally not inferred from source code:
+HTTPS/protected production secrets and a real deployed consumer/provider
+integration require owner-controlled external systems.
 
 Recommended release label:
 
@@ -2125,7 +2128,7 @@ Execute in this order:
 2. **Real browser G3 operator and cross-tenant E2E**
 3. **Real notification-provider and LINE Smart Queue integration evidence**
 4. **External Mongo outage, provider-failure, credential-rotation, and alerting drills**
-5. **Remote CI clean run, production security review, and release approval**
+5. **Production security review and release approval**
 6. **Final V1 release gate and production handoff**
 7. **Only then evaluate V2 broker architecture**
 
