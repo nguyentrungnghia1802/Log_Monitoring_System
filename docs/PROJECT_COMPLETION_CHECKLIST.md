@@ -1415,8 +1415,8 @@ checks for backend (271 packages) and frontend (29 packages).
 - [x] burst load;
 - [x] queue saturation;
 - [!] MongoDB slowdown;
-- [~] search under ingestion;
-- [~] analytics under ingestion;
+- [x] search under ingestion;
+- [x] analytics under ingestion;
 - [~] live-tail fan-out;
 - [~] alert evaluation under event spikes.
 
@@ -1436,7 +1436,7 @@ checks for backend (271 packages) and frontend (29 packages).
 
 ### Exit criteria
 
-- [~] Load tests are repeatable through repository scripts.
+- [x] Load tests are repeatable through repository scripts.
 
 Evidence (2026-08-23): `ops/load/run-load-test.mjs` is a dependency-free
 Node.js 20+ runner with single, batch, burst, saturation, search, analytics,
@@ -1450,11 +1450,17 @@ host, default queue 50,000, four workers, batch max size 500, and batch wait
 HTTP 200. The runner and docs are committed only as scripts/docs; generated
 reports remain in ignored `load-test-results/`.
 
-The concurrent query-under-ingestion run could not be repeated after the local
-Docker engine stopped and `docker compose up -d mongodb` failed with
-`open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file
-specified`; MongoDB slowdown remains an external blocker. Live Tail and alert
-spike scenarios are explicit `not-run` until protocol/notification harnesses
+Evidence (2026-08-25 repeatability run): with the local Docker engine and
+MongoDB 7.0 healthy, two independent runs used Java 21 on a 16-vCPU Windows
+host, queue capacity 50,000, four workers, batch max size 500, and 500 ms max
+wait. Each run admitted 100/100 burst events with HTTP 202 and zero rejects;
+ten search requests and ten analytics requests all returned HTTP 200. Search
+p95 was `259.443 ms` and `92.413 ms`; analytics p95 was `144.819 ms` and
+`79.531 ms`. Reports were written to ignored `load-test-results/` paths and
+contained no credentials. The runs establish script repeatability and query
+availability under a small declared load, not production SLOs. MongoDB
+slowdown remains a failure-injection blocker; Live Tail and alert spike
+scenarios remain explicit `not-run` until protocol/notification harnesses
 exist.
 
 ---
