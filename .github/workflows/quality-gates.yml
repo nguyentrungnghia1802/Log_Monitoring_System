@@ -44,7 +44,7 @@ jobs:
         env:
           SPRING_PROFILES_ACTIVE: test
           MONGODB_URI: mongodb://root:example_password@localhost:27017/log_monitor_test?authSource=admin
-        run: ./gradlew clean check build --no-parallel
+        run: bash ./gradlew clean check build --no-parallel
 
   frontend:
     name: Frontend checks
@@ -91,10 +91,10 @@ jobs:
 
       - name: Scan repository history
         uses: gitleaks/gitleaks-action@v2
-        with:
-          args: detect --config=.gitleaks.toml --redact
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+          GITLEAKS_ENABLE_COMMENTS: "false"
 
   containers:
     name: Production container build and scan
@@ -114,7 +114,7 @@ jobs:
         run: docker build --file backend/Dockerfile --tag log-monitoring-backend:${{ github.sha }} .
 
       - name: Build frontend image
-        run: docker build --file Dockerfile --tag log-monitoring-frontend:${{ github.sha }} frontend
+        run: docker build --file frontend/Dockerfile --tag log-monitoring-frontend:${{ github.sha }} frontend
 
       - name: Scan backend image for fixable critical/high CVEs
         uses: docker/scout-action@v1
