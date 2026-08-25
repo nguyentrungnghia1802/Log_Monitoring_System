@@ -2125,7 +2125,7 @@ Execute in this order:
 2. **Real browser G3 operator and cross-tenant E2E**
 3. **Real notification-provider and LINE Smart Queue integration evidence**
 4. **External Mongo outage, provider-failure, credential-rotation, and alerting drills**
-5. **Remote CI clean run, API/docs 00–09 audit, and release approval**
+5. **Remote CI clean run, production security review, and release approval**
 6. **Final V1 release gate and production handoff**
 7. **Only then evaluate V2 broker architecture**
 
