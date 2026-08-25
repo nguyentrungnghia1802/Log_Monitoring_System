@@ -547,7 +547,7 @@ silently treated as passed:
 - Java formatter adoption (Spotless or equivalent) beyond the current stable
   Checkstyle baseline;
 - Gradle dependency vulnerability scanning for the multi-project Java build;
-- license review and remote workflow runs on the hosting provider;
+- license review;
 - test coverage thresholds only for meaningful critical modules.
 
 Coverage percentage must not replace behavioral test quality.
