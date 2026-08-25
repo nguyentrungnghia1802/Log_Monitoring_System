@@ -1961,18 +1961,24 @@ this documentation result.
 
 V1 can be declared complete only when all blocking items below are complete:
 
-- [!] tenant/project authorization;
-- [!] WebSocket subscription authorization;
-- [!] API-key hashing, rotation, and revocation;
-- [!] input limits and redaction;
-- [!] critical MongoDB indexes and TTL verified;
-- [!] failure injection and graceful shutdown;
-- [!] repeatable load test with actual measurements;
-- [!] HTTPS and production secret handling;
-- [!] backup and restore drill;
-- [!] CI quality gates;
-- [!] at least one real source integration;
-- [!] canonical documentation synchronized.
+- [x] tenant/project authorization;
+- [x] WebSocket subscription authorization;
+- [x] API-key hashing, rotation, and revocation;
+- [x] input limits and redaction;
+- [x] critical MongoDB indexes and TTL verified;
+- [x] failure injection and graceful shutdown;
+- [x] repeatable load test with actual measurements;
+- [!] HTTPS and production secret handling (owner-provisioned deployment required);
+- [x] backup and restore drill;
+- [~] CI quality gates (local gates pass; remote workflow result pending);
+- [!] at least one real source integration (owner-provisioned platform evidence required);
+- [x] canonical documentation synchronized.
+
+Evidence (2026-08-25): local release-gate items marked `[x]` are backed by
+the Phase B, G, H, I, and documentation evidence above. The remaining gate
+blockers are intentionally not inferred from source code: HTTPS/protected
+production secrets, a real deployed consumer/provider integration, and a clean
+remote CI run require owner-controlled external systems.
 
 Recommended release label:
 
