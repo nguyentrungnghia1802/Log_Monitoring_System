@@ -1477,11 +1477,11 @@ exist.
 - [~] maximum stable throughput;
 - [~] queue depth over time;
 - [~] worker throughput;
-- [~] MongoDB persistence duration;
-- [~] average batch size;
-- [~] CPU;
-- [~] heap;
-- [~] GC;
+- [x] MongoDB persistence duration;
+- [x] average batch size;
+- [x] CPU;
+- [x] heap;
+- [x] GC;
 - [x] search p95;
 - [x] analytics p95;
 - [ ] live-tail delivery delay;
@@ -1519,6 +1519,16 @@ scenario generates 5,000 submissions; with the default per-key token bucket
 limiting rather than proof of queue failure. This closes the configured worker
 comparison only; maximum stable throughput and production worker sizing remain
 open until a longer run with explicitly tuned rate limits and telemetry.
+
+A health-dashboard capture after a 1,000-event batch-100 run recorded queue
+depth `0` before and after drain, four active workers out of four, average/max
+batch `250/355`, 1,000 persisted events, zero persistence failures, average/max
+Mongo persistence duration `159.245075/227.0036 ms`, process/system CPU
+`0.0262/0.7953`, heap used/max `48,234,496/4,219,469,824 bytes`, and one GC
+pause. These values close the existence of the required local measurements;
+they are a short single-run snapshot, not a production time series or SLO
+claim. Queue depth over time, maximum stable throughput, worker throughput
+under a tuned rate limit, and longer CPU/heap/GC behavior remain open.
 
 Evidence (2026-08-23 local baseline): on a 16-vCPU Windows host with Java
 21, MongoDB 7.0 in the local Compose container, default queue capacity 50,000,
