@@ -1,0 +1,11 @@
+title = "Log Monitoring System secret scan"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documented local-development password placeholder in .env.example"
+regexTarget = "secret"
+regexes = [
+  '''^replace_with_at_least_12_characters$'''
+]
