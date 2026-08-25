@@ -1489,14 +1489,27 @@ exist.
 
 ### Compare
 
-- [~] 1000 single requests vs equivalent batch ingestion;
-- [~] batch sizes 100/500/1000 where practical;
+- [x] 1000 single requests vs equivalent batch ingestion;
+- [x] batch sizes 100/500 (1000 is above the V1 hard cap) where practical;
 - [ ] worker counts 2/4/8 where practical;
 - [ ] index alternatives where needed.
 
 ### Exit criteria
 
 - [x] Claims such as `p95 <= 20 ms` are either demonstrated for a declared environment or clearly marked as unproven targets.
+
+Evidence (2026-08-25 comparison): on the same 16-vCPU Windows host with Java
+21, MongoDB 7.0 in the local Compose container, default queue 50,000, four
+workers, batch max size 500, and batch max wait 500 ms, the runner processed
+1,000 events as 1,000 single requests at p50/p95/p99
+`89.842/100.393/113.846 ms` and `87.496` accepted events/sec. Equivalent
+batching with size 100 used 10 requests at p50/p95/p99
+`142.021/146.383/146.383 ms` and `4,334.959` events/sec; size 500 used two
+requests at `104.168/108.018/108.018 ms` and `8,952.135` events/sec. Every
+request returned HTTP 202 and no event was rejected. A batch size of 1,000 is
+intentionally not measured because the V1 validation hard cap is 500 events;
+the comparison therefore covers all practical configured sizes without
+claiming an unsupported configuration.
 
 Evidence (2026-08-23 local baseline): on a 16-vCPU Windows host with Java
 21, MongoDB 7.0 in the local Compose container, default queue capacity 50,000,
