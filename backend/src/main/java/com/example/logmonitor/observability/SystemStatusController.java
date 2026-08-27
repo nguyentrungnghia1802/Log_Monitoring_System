@@ -158,12 +158,16 @@ public class SystemStatusController {
     }
 
     private LiveTailSnapshot liveTailSnapshot() {
+        Timer deliveryDuration = meterRegistry.find("livetail.delivery.duration").timer();
         return new LiveTailSnapshot(
                 gauge("livetail.sessions.active"),
                 gauge("livetail.subscriptions.active"),
                 counter("livetail.events.sent"),
                 counter("livetail.events.dropped"),
-                counter("livetail.authorization.failures"));
+                counter("livetail.authorization.failures"),
+                deliveryDuration == null ? 0 : deliveryDuration.count(),
+                deliveryDuration == null ? 0 : deliveryDuration.mean(TimeUnit.MILLISECONDS),
+                deliveryDuration == null ? 0 : deliveryDuration.max(TimeUnit.MILLISECONDS));
     }
 
     private AlertSnapshot alertSnapshot() {
@@ -253,7 +257,10 @@ public class SystemStatusController {
             double activeSubscriptions,
             double eventsSentTotal,
             double eventsDroppedTotal,
-            double authorizationFailuresTotal) {}
+            double authorizationFailuresTotal,
+            long deliveryCount,
+            double averageDeliveryDurationMs,
+            double maxDeliveryDurationMs) {}
 
     public record AlertSnapshot(
             double evaluationsTotal,

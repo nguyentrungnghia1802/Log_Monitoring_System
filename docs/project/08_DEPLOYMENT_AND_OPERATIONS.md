@@ -276,8 +276,9 @@ Notification failures
 The backend exposes the panels through Actuator/Micrometer. Use the canonical
 names in `docs/project/02_SYSTEM_ARCHITECTURE.md`, including
 `ingestion.queue.depth`, `ingestion.worker.active`,
-`ingestion.persistence.duration`, `mongodb.command.duration`, and
-`alert.delivery.failure`. The HTTP, JVM, and process binders are supplied by
+`ingestion.persistence.duration`, `mongodb.command.duration`,
+`livetail.delivery.duration`, and `alert.delivery.failure`. The HTTP, JVM, and
+process binders are supplied by
 Spring Boot; application metrics are low-cardinality counters, gauges,
 summaries, and timers.
 

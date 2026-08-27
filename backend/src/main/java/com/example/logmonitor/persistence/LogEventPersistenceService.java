@@ -3,6 +3,7 @@ package com.example.logmonitor.persistence;
 import com.example.logmonitor.common.security.SensitiveDataRedactor;
 import com.example.logmonitor.ingestion.domain.LogEvent;
 import com.example.logmonitor.livetail.application.LiveTailPublisher;
+import com.example.logmonitor.observability.MongoSlowdownControl;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -29,15 +30,18 @@ public class LogEventPersistenceService {
     private final Counter persistenceRetryCounter;
     private final Counter persistenceFailureCounter;
     private final SensitiveDataRedactor redactor;
+    private final MongoSlowdownControl slowdownControl;
 
     public LogEventPersistenceService(
             MongoTemplate mongoTemplate,
             LiveTailPublisher liveTailPublisher,
             MeterRegistry registry,
-            SensitiveDataRedactor redactor) {
+            SensitiveDataRedactor redactor,
+            MongoSlowdownControl slowdownControl) {
         this.mongoTemplate = mongoTemplate;
         this.liveTailPublisher = liveTailPublisher;
         this.redactor = redactor;
+        this.slowdownControl = slowdownControl;
         this.persistenceTimer =
                 Timer.builder("ingestion.persistence.duration")
                         .description("Time taken to bulk write log events to MongoDB")
@@ -73,6 +77,7 @@ public class LogEventPersistenceService {
                     long backoffMs = 100;
                     while (attempt < MAX_RETRIES) {
                         try {
+                            delayBeforeMongoInsert();
                             BulkOperations bulkOps =
                                     mongoTemplate.bulkOps(
                                             BulkOperations.BulkMode.UNORDERED,
@@ -112,6 +117,19 @@ public class LogEventPersistenceService {
                         }
                     }
                 });
+    }
+
+    private void delayBeforeMongoInsert() {
+        long delayMs = slowdownControl.getArtificialInsertDelayMs();
+        if (delayMs <= 0) {
+            return;
+        }
+        try {
+            Thread.sleep(delayMs);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("Interrupted during local MongoDB slowdown", interrupted);
+        }
     }
 
     private LogEventDocument toDocument(LogEvent event) {

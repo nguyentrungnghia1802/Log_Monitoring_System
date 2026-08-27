@@ -9,6 +9,7 @@ import org.bson.Document;
 import org.springframework.context.ApplicationContextInitializer;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 
 /**
  * Removes the pre-TTL auth-session index before Spring Data creates the equivalent index with
@@ -23,6 +24,9 @@ public final class MongoLegacyIndexMigration
     @Override
     public void initialize(ConfigurableApplicationContext applicationContext) {
         Environment environment = applicationContext.getEnvironment();
+        if (environment.acceptsProfiles(Profiles.of("test"))) {
+            return;
+        }
         String mongoUri = environment.getProperty("spring.data.mongodb.uri");
         if (mongoUri == null || mongoUri.isBlank()) {
             return;

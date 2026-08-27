@@ -4,12 +4,15 @@ import com.example.logmonitor.ingestion.domain.LogEvent;
 import com.example.logmonitor.livetail.config.LiveTailProperties;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
+import org.springframework.messaging.core.MessagePostProcessor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -22,6 +25,7 @@ public class LiveTailPublisher {
     private final LiveTailSubscriptionRegistry subscriptionRegistry;
     private final Counter sentEventsCounter;
     private final Counter droppedEventsCounter;
+    private final Timer deliveryLatencyTimer;
 
     public LiveTailPublisher(
             SimpMessagingTemplate messagingTemplate,
@@ -40,6 +44,11 @@ public class LiveTailPublisher {
                         .description(
                                 "Live-tail events dropped when an outbound channel is saturated or unavailable")
                         .register(meterRegistry);
+        this.deliveryLatencyTimer =
+                Timer.builder("livetail.delivery.duration")
+                        .description(
+                                "Time from server receipt to successful live-tail broker handoff")
+                        .register(meterRegistry);
     }
 
     public void publish(List<LogEvent> events) {
@@ -56,16 +65,13 @@ public class LiveTailPublisher {
                     subscriptionRegistry.matchingSubscriptions(event.projectId(), event);
             for (LiveTailSubscriptionRegistry.Subscription subscription : subscriptions) {
                 try {
-                    Map<String, Object> headers =
-                            Map.of(
-                                    SimpMessageHeaderAccessor.SESSION_ID_HEADER,
-                                    subscription.sessionId());
                     messagingTemplate.convertAndSendToUser(
                             subscription.userId(),
                             USER_QUEUE_PREFIX + event.projectId() + "/livetail",
                             event,
-                            headers);
+                            sessionMessagePostProcessor(subscription.sessionId()));
                     sentEventsCounter.increment();
+                    recordDeliveryLatency(event);
                 } catch (Exception ex) {
                     droppedEventsCounter.increment();
                     log.warn(
@@ -75,6 +81,27 @@ public class LiveTailPublisher {
                             ex.getMessage());
                 }
             }
+        }
+    }
+
+    private MessagePostProcessor sessionMessagePostProcessor(String sessionId) {
+        return message -> {
+            var accessor =
+                    org.springframework.messaging.simp.SimpMessageHeaderAccessor.wrap(message);
+            accessor.setSessionId(sessionId);
+            accessor.setLeaveMutable(true);
+            return MessageBuilder.createMessage(message.getPayload(), accessor.getMessageHeaders());
+        };
+    }
+
+    private void recordDeliveryLatency(LogEvent event) {
+        Instant receivedAt = event.receivedAt();
+        if (receivedAt == null) {
+            return;
+        }
+        Duration elapsed = Duration.between(receivedAt, Instant.now());
+        if (!elapsed.isNegative()) {
+            deliveryLatencyTimer.record(elapsed);
         }
     }
 }

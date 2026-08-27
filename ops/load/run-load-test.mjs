@@ -51,6 +51,7 @@ Options:
   --concurrency N             Steady concurrency (default: ${DEFAULT_CONCURRENCY})
   --saturation-concurrency N  Saturation concurrency (default: 64)
   --timeout-ms N              Per-request timeout (default: ${DEFAULT_TIMEOUT_MS})
+  --skip-readiness            Skip readiness only for an explicit failure-injection run
   --report PATH               Write a JSON report to PATH
   --help                      Show this help
 
@@ -83,6 +84,7 @@ function parseArgs(argv) {
     concurrency: DEFAULT_CONCURRENCY,
     saturationConcurrency: 64,
     timeoutMs: DEFAULT_TIMEOUT_MS,
+    skipReadiness: false,
     report: "",
   };
   const aliases = new Map([
@@ -107,6 +109,10 @@ function parseArgs(argv) {
     if (argument === "--help" || argument === "-h") {
       printHelp();
       process.exit(0);
+    }
+    if (argument === "--skip-readiness") {
+      values.skipReadiness = true;
+      continue;
     }
     const key = aliases.get(argument);
     if (!key) {
@@ -487,7 +493,7 @@ async function runScenario(name, options, runId) {
     return {
       name,
       status: "not-run",
-      reason: "STOMP/WebSocket fan-out requires a browser or dedicated protocol harness",
+      reason: "Use frontend/scripts/run-livetail-load.mjs (npm run load:livetail) for the STOMP/WebSocket fan-out run",
     };
   }
   return {
@@ -515,6 +521,7 @@ function safeConfig(options) {
     concurrency: options.concurrency,
     saturationConcurrency: options.saturationConcurrency,
     timeoutMs: options.timeoutMs,
+    skipReadiness: options.skipReadiness,
     sampleEventBytes,
     estimatedBatchPayloadBytes: sampleEventBytes * options.batchSize,
     runtimeConfig: {
@@ -551,6 +558,7 @@ function safeCommand(options) {
     options.batchSize,
     "--concurrency",
     options.concurrency,
+    ...(options.skipReadiness ? ["--skip-readiness"] : []),
   ].join(" ");
 }
 
@@ -558,12 +566,17 @@ async function main() {
   const options = parseArgs(process.argv.slice(2));
   const runId = `${new Date().toISOString().replace(/[-:.TZ]/g, "")}-${process.pid}`;
   const startedAt = new Date().toISOString();
-  const readiness = await requestJson({
-    baseUrl: options.baseUrl,
-    path: "/actuator/health/readiness",
-    timeoutMs: options.timeoutMs,
-  });
-  if (readiness.status !== 200) {
+  const readiness = options.skipReadiness
+    ? {
+        status: "skipped",
+        durationMs: 0,
+      }
+    : await requestJson({
+        baseUrl: options.baseUrl,
+        path: "/actuator/health/readiness",
+        timeoutMs: options.timeoutMs,
+      });
+  if (!options.skipReadiness && readiness.status !== 200) {
     throw new Error(
       `Backend readiness check failed with HTTP ${readiness.status || "no response"}`,
     );
