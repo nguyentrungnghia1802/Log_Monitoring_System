@@ -455,6 +455,7 @@ livetail.sessions.active
 livetail.subscriptions.active
 livetail.events.sent
 livetail.events.dropped
+livetail.delivery.duration
 livetail.authorization.failures
 alert.evaluations
 alert.triggered

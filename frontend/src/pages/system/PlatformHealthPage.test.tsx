@@ -41,6 +41,9 @@ const snapshot = {
     eventsSentTotal: 50,
     eventsDroppedTotal: 1,
     authorizationFailuresTotal: 2,
+    deliveryCount: 50,
+    averageDeliveryDurationMs: 4.2,
+    maxDeliveryDurationMs: 18.6,
   },
   alerts: {
     evaluationsTotal: 20,

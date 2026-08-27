@@ -11,6 +11,7 @@
     "lint": "oxlint src",
     "typecheck": "tsc -b --pretty false",
     "test": "vitest run",
+    "load:livetail": "node scripts/run-livetail-load.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

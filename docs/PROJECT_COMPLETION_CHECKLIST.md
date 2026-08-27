@@ -1422,10 +1422,10 @@ require explicit legal/owner review before the license item can be closed.
 - [x] batch-event steady load;
 - [x] burst load;
 - [x] queue saturation;
-- [!] MongoDB slowdown;
+- [x] MongoDB slowdown;
 - [x] search under ingestion;
 - [x] analytics under ingestion;
-- [~] live-tail fan-out;
+- [x] live-tail fan-out;
 - [~] alert evaluation under event spikes.
 
 ### Record for every run
@@ -1466,10 +1466,31 @@ ten search requests and ten analytics requests all returned HTTP 200. Search
 p95 was `259.443 ms` and `92.413 ms`; analytics p95 was `144.819 ms` and
 `79.531 ms`. Reports were written to ignored `load-test-results/` paths and
 contained no credentials. The runs establish script repeatability and query
-availability under a small declared load, not production SLOs. MongoDB
-slowdown remains a failure-injection blocker; Live Tail and alert spike
-scenarios remain explicit `not-run` until protocol/notification harnesses
-exist.
+availability under a small declared load, not production SLOs.
+
+Evidence (2026-08-27 Mongo slowdown drill): against the healthy local
+`log_monitor_mongodb` MongoDB 7.0 container, Java 21, a 16-vCPU Windows host,
+queue capacity 50,000, four workers, batch max size 500, and 500 ms max wait,
+`ops/load/run-mongodb-slowdown.ps1 -DelayMs 1000 -TotalEvents 100
+-Concurrency 64 -TimeoutMs 30000` admitted and persisted `100/100` events with
+zero rejected or failed requests. The local-only persistence delay produced
+HTTP p95/max `1038.836/1114.184 ms`, persistence average/max
+`816.09954/1028.823 ms`, and queue depth `0 -> 6 -> 0`; the delay reset and
+drain both completed successfully. This is a bounded local resilience
+observation, not a production MongoDB capacity or SLO claim.
+
+Evidence (2026-08-27 Live Tail fan-out drill):
+`npm run load:livetail -- --base-url http://localhost:18080 --events 30
+--clients 3 --ingestion-concurrency 8 --timeout-ms 10000` connected all `3/3`
+STOMP clients, admitted `30/30` HTTP 202 events, and delivered `90/90`
+expected messages uniquely with `0` missing, duplicate, invalid, or backend
+dropped events. Server-to-client delivery p95/max was `536/537 ms`,
+producer-to-client p95/max was `660/665 ms`, and the backend delta recorded
+`90` sent and `90` completed handoffs with average/max handoff duration
+`367.444101/521.571 ms`. The initial pre-fix run exposed cross-session
+duplication; session-specific user-destination routing was corrected and this
+rerun is the regression evidence. Alert spike evaluation remains explicit
+`not-run` until a notification sink and data-reset policy are available.
 
 ---
 
@@ -1492,8 +1513,8 @@ exist.
 - [x] GC;
 - [x] search p95;
 - [x] analytics p95;
-- [ ] live-tail delivery delay;
-- [ ] live-tail dropped events.
+- [x] live-tail delivery delay;
+- [x] live-tail dropped events.
 
 ### Compare
 
@@ -1537,6 +1558,17 @@ pause. These values close the existence of the required local measurements;
 they are a short single-run snapshot, not a production time series or SLO
 claim. Queue depth over time, maximum stable throughput, worker throughput
 under a tuned rate limit, and longer CPU/heap/GC behavior remain open.
+
+Evidence (2026-08-27 Live Tail timing/drop capture): the bounded three-client
+fan-out run delivered all `90/90` expected messages with no missing or
+duplicate deliveries and a backend drop-counter delta of `0`. Measured
+server-to-client p50/p95/p99/max was `410/536/537/537 ms`; measured
+producer-to-client p50/p95/p99/max was `513/660/665/665 ms`. The backend
+`livetail.delivery.duration` timer recorded `90` handoffs with average/max
+`367.444101/521.571 ms`. These values close the local delivery/drop
+measurement requirement while remaining bounded local observations, not
+production SLOs; index alternatives and long-run capacity behavior remain
+open.
 
 Evidence (2026-08-23 local baseline): on a 16-vCPU Windows host with Java
 21, MongoDB 7.0 in the local Compose container, default queue capacity 50,000,

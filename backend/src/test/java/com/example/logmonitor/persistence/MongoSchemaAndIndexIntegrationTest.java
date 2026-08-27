@@ -9,6 +9,7 @@ import com.example.logmonitor.common.security.SensitiveDataRedactor;
 import com.example.logmonitor.ingestion.api.IngestionRequest;
 import com.example.logmonitor.ingestion.domain.LogEvent;
 import com.example.logmonitor.livetail.application.LiveTailPublisher;
+import com.example.logmonitor.observability.MongoSlowdownControl;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoCollection;
@@ -184,7 +185,8 @@ class MongoSchemaAndIndexIntegrationTest {
                             recoveredTemplate,
                             mock(LiveTailPublisher.class),
                             new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
-                            new SensitiveDataRedactor(new RedactionProperties()));
+                            new SensitiveDataRedactor(new RedactionProperties()),
+                            new MongoSlowdownControl(0));
             recoveredPersistenceService.persist(List.of(event));
 
             assertNotNull(

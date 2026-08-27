@@ -10,7 +10,7 @@ staging/browser/provider acceptance gates.
 
 - JDK 21
 - Docker Desktop / Docker Compose
-- Node.js 20+ for frontend tooling
+- Node.js 20+ for frontend tooling; Node.js 22+ for the native-WebSocket Live Tail load harness
 - MongoDB through Docker for standard local development
 - Gradle wrapper or Maven wrapper committed to the repository
 
@@ -114,7 +114,7 @@ Raw API-key secret may be printed once by an explicit local seed command, never 
 | WebSocket integration | Spring test client | authorization/filtering/fan-out |
 | Frontend unit/component | Vitest + Testing Library | filters, dashboards, live-tail behavior |
 | Browser E2E | Playwright | login, key creation, ingestion, search, alert flow |
-| Load | `ops/load/run-load-test.mjs` (Node.js 20+) | ingestion latency/throughput/backpressure and query-under-ingestion probes |
+| Load | `ops/load/run-load-test.mjs` (Node.js 20+) and `frontend/scripts/run-livetail-load.mjs` (Node.js 22+) | ingestion latency/throughput/backpressure, query-under-ingestion, and bounded STOMP fan-out probes |
 
 ---
 
@@ -426,7 +426,25 @@ Use equivalent event volume and record total overhead.
 
 ### Test C — Mongo slowdown
 
-Artificially reduce persistence capacity and verify graceful backpressure.
+Run `ops/load/run-mongodb-slowdown.ps1` against the dedicated local
+`log_monitor_mongodb` container. The local Compose image does not enable
+MongoDB's test-only `configureFailPoint` command, so the drill uses a bounded
+local-only persistence delay immediately before each Mongo bulk insert. This
+keeps API-key authentication available while the in-memory queue is loaded.
+It records admission and operator/queue snapshots, resets the delay to zero in
+a `finally` block, and waits for queue drain. The control endpoint is absent
+outside the `local` profile and requires an organization administrator. The
+drill is restricted to local URLs and Log Monitoring container names; it must
+not be used against staging or production without explicit approval.
+
+### Test E — Live Tail fan-out
+
+Run `npm run load:livetail` from `frontend` with an owner-provisioned local
+project, API key, and short-lived management JWT. The harness connects at most
+three STOMP clients, waits for subscriptions to settle, admits uniquely tagged
+events, and measures server-received-to-client delivery delay and dropped
+deliveries. Use the JSON report as the evidence source; a browser page load or
+an HTTP-only ingestion run does not close this test.
 
 ### Test D — query under ingestion load
 
@@ -486,11 +504,32 @@ $env:LM_LOAD_API_KEY='<project-scoped-ingestion-key>'
 node ops/load/run-load-test.mjs --scenario single,batch,burst,saturation --total-events 1000 --batch-size 100 --report load-test-results/h1-ingestion.json
 ```
 
+Mongo slowdown:
+
+```powershell
+$env:LM_LOAD_BASE_URL='http://localhost:18080'
+$env:LM_LOAD_API_KEY='<project-scoped-ingestion-key>'
+$env:LM_LOAD_BEARER_TOKEN='<short-lived-management-jwt>'
+.\ops\load\run-mongodb-slowdown.ps1 -DelayMs 250 -TotalEvents 500 -Concurrency 64 -Report load-test-results/mongodb-slowdown.json
+```
+
+Live Tail fan-out (run from `frontend`):
+
+```powershell
+$env:LM_LOAD_BASE_URL='http://localhost:18080'
+$env:LM_LOAD_API_KEY='<project-scoped-ingestion-key>'
+$env:LM_LOAD_BEARER_TOKEN='<short-lived-management-jwt>'
+$env:LM_LOAD_PROJECT_ID='<project-id>'
+npm run load:livetail -- --events 100 --clients 3 --report ../load-test-results/livetail.json
+```
+
 The runner records p50/p95/p99, accepted/rejected requests, accepted events,
 throughput, status codes, and safe runtime configuration. It does not write
 API keys or bearer tokens. See [`ops/load/README.md`](../../ops/load/README.md)
 for management probes, concurrent query-under-ingestion scenarios, the
-capacity estimator, and the explicit `not-run` protocol-dependent scenarios.
+capacity estimator, the MongoDB slowdown drill, and the STOMP Live Tail
+harness. Alert spike evaluation remains explicitly `not-run` until a
+notification sink and data-reset policy are available.
 
 Capacity planning requires declared workload assumptions:
 

@@ -33,6 +33,9 @@ export interface LiveTailSnapshot {
   eventsSentTotal: number;
   eventsDroppedTotal: number;
   authorizationFailuresTotal: number;
+  deliveryCount: number;
+  averageDeliveryDurationMs: number;
+  maxDeliveryDurationMs: number;
 }
 
 export interface AlertSnapshot {

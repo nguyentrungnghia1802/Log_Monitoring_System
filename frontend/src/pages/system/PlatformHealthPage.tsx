@@ -291,6 +291,11 @@ export function PlatformHealthPage() {
                   detail={`${formatCount(liveTail.activeSubscriptions)} active subscriptions`}
                 />
                 <MetricCard
+                  label="Live-tail handoff"
+                  value={`${liveTail.averageDeliveryDurationMs.toFixed(1)} ms`}
+                  detail={`max ${liveTail.maxDeliveryDurationMs.toFixed(1)} ms · ${formatCount(liveTail.deliveryCount)} deliveries`}
+                />
+                <MetricCard
                   label="Alert delivery failures"
                   value={formatCount(alerts.deliveryFailureTotal)}
                   detail={`${formatCount(alerts.triggeredTotal)} alerts triggered`}

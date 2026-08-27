@@ -2,7 +2,6 @@ package com.example.logmonitor.livetail.application;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -20,9 +19,11 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.messaging.Message;
 import org.springframework.messaging.MessagingException;
-import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
+import org.springframework.messaging.core.MessagePostProcessor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.messaging.support.MessageBuilder;
 
 class LiveTailPublisherTest {
 
@@ -65,38 +66,42 @@ class LiveTailPublisherTest {
                         eq("user-1"),
                         eq("/queue/projects/project-a/livetail"),
                         eq(matching),
-                        anyMap());
+                        any(MessagePostProcessor.class));
         assertEquals(1.0, meterRegistry.counter("livetail.events.sent").count());
         assertEquals(0.0, meterRegistry.counter("livetail.events.dropped").count());
+        assertEquals(1, meterRegistry.timer("livetail.delivery.duration").count());
     }
 
     @Test
     void countsOutboundFailureAsDroppedEvent() {
         doThrow(new MessagingException("outbound queue full"))
                 .when(messagingTemplate)
-                .convertAndSendToUser(anyString(), anyString(), any(), anyMap());
+                .convertAndSendToUser(
+                        anyString(), anyString(), any(), any(MessagePostProcessor.class));
 
         publisher.publish(List.of(event("project-a", "ERROR", "payments", "production")));
 
         assertEquals(0.0, meterRegistry.counter("livetail.events.sent").count());
         assertEquals(1.0, meterRegistry.counter("livetail.events.dropped").count());
+        assertEquals(0, meterRegistry.timer("livetail.delivery.duration").count());
     }
 
     @Test
     void targetsSessionWhenConstructingUserDestinationHeaders() {
         publisher.publish(List.of(event("project-a", "ERROR", "payments", "production")));
 
-        @SuppressWarnings("unchecked")
-        var headersCaptor = org.mockito.ArgumentCaptor.forClass(Map.class);
+        var postProcessorCaptor = org.mockito.ArgumentCaptor.forClass(MessagePostProcessor.class);
         verify(messagingTemplate)
                 .convertAndSendToUser(
                         eq("user-1"),
                         eq("/queue/projects/project-a/livetail"),
                         any(LogEvent.class),
-                        headersCaptor.capture());
-        assertEquals(
-                "session-1",
-                headersCaptor.getValue().get(SimpMessageHeaderAccessor.SESSION_ID_HEADER));
+                        postProcessorCaptor.capture());
+        Message<?> processed =
+                postProcessorCaptor
+                        .getValue()
+                        .postProcessMessage(MessageBuilder.withPayload("payload").build());
+        assertEquals("session-1", processed.getHeaders().get("simpSessionId"));
     }
 
     private LogEvent event(String projectId, String level, String service, String environment) {

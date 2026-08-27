@@ -19,6 +19,7 @@ import com.example.logmonitor.common.security.SensitiveDataRedactor;
 import com.example.logmonitor.ingestion.api.IngestionRequest;
 import com.example.logmonitor.ingestion.domain.LogEvent;
 import com.example.logmonitor.livetail.application.LiveTailPublisher;
+import com.example.logmonitor.observability.MongoSlowdownControl;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -48,7 +49,8 @@ class LogEventPersistenceServiceTest {
                         mongoTemplate,
                         liveTailPublisher,
                         meterRegistry,
-                        new SensitiveDataRedactor(new RedactionProperties()));
+                        new SensitiveDataRedactor(new RedactionProperties()),
+                        new MongoSlowdownControl(0));
         events = List.of(createEvent("persistence-retry"));
     }
 
